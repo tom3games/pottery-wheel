@@ -85,19 +85,19 @@ input{-webkit-user-select:text;user-select:text}
 .gz i{display:block;width:72px;height:72px;border-radius:50%;box-shadow:inset 0 -8px 14px rgba(0,0,0,.35),inset 0 6px 10px rgba(255,255,255,.35),0 6px 14px rgba(0,0,0,.45)}
 .gz:active i{transform:scale(.94)}
 .gz.new b{position:absolute;margin:-4px 0 0 52px;background:var(--seal);color:#fff;font-size:10px;letter-spacing:.05em;padding:1px 6px;border-radius:8px;font-family:system-ui,sans-serif}
-#kiln{position:fixed;inset:0;z-index:7;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 60%,rgba(255,150,40,.9),rgba(190,60,10,.75) 45%,rgba(40,10,0,.95) 90%);transition:opacity .6s}
-#kiln.on{opacity:1;animation:flick .18s steps(2) infinite alternate}
+#kiln{position:fixed;inset:0;z-index:7;pointer-events:none;opacity:0;visibility:hidden;background:radial-gradient(ellipse at 50% 60%,rgba(255,150,40,.9),rgba(190,60,10,.75) 45%,rgba(40,10,0,.95) 90%);transition:opacity .6s,visibility 0s .6s}
+#kiln.on{visibility:visible;transition:opacity .6s;opacity:1;animation:flick .18s steps(2) infinite alternate}
 @keyframes flick{from{filter:brightness(.92)}to{filter:brightness(1.1)}}
-#flash{position:fixed;inset:0;z-index:7;pointer-events:none;background:#fff6dc;opacity:0}
+#flash{position:fixed;inset:0;z-index:7;pointer-events:none;background:#fff6dc;opacity:0;visibility:hidden}
 /* 結果 */
-#panel{position:absolute;left:0;right:0;bottom:0;max-height:62svh;padding:18px 18px calc(var(--bot) + 16px);background:linear-gradient(180deg,rgba(239,229,208,0) 0,rgba(239,229,208,.97) 22px,var(--paper) 100%);display:flex;flex-direction:column;align-items:center;gap:8px;overflow:hidden}
+#panel{position:absolute;left:0;right:0;bottom:0;padding:18px 18px calc(var(--bot) + 16px);background:linear-gradient(180deg,rgba(239,229,208,0) 0,rgba(239,229,208,.97) 22px,var(--paper) 100%);display:flex;flex-direction:column;align-items:center;gap:8px}
 #panel:before{content:"";position:absolute;inset:22px 0 0;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2'/><feColorMatrix values='0 0 0 0 .4 0 0 0 0 .3 0 0 0 0 .2 0 0 0 .09 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>");pointer-events:none}
 #rKindRow{display:flex;align-items:center;gap:12px;position:relative}
 #rKind{font-size:34px;font-weight:900;letter-spacing:.12em;line-height:1.1}
 #rSeal{width:44px;height:44px;border-radius:6px;background:var(--seal);color:#fbeedd;font-size:19px;font-weight:900;display:flex;align-items:center;justify-content:center;letter-spacing:0;line-height:1;transform:rotate(-6deg);box-shadow:inset 0 0 0 2px rgba(255,220,200,.5);flex:none;text-align:center}
 #rSeal.mei{font-size:15px;writing-mode:vertical-rl}
 #rLine{margin:0;font-size:14px;line-height:1.55;text-align:center;letter-spacing:.06em;position:relative}
-#rMeta{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;position:relative}
+#rMeta{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;position:relative}
 #rMeta span{font-size:12px;padding:2px 10px;border-radius:10px;background:var(--indigo);color:#f2ead8;letter-spacing:.1em;font-family:system-ui,"Hiragino Sans",sans-serif}
 #rMeta span.gl{background:none;color:var(--indigo);box-shadow:inset 0 0 0 1.5px var(--indigo);font-weight:600}
 #rMeta span.hen{background:var(--seal)}
@@ -111,9 +111,9 @@ input{-webkit-user-select:text;user-select:text}
 #bAgain{flex:1;height:54px;font-size:21px}
 #bPost{width:54px;height:54px;border-radius:12px;background:#17120f;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),0 4px 10px rgba(0,0,0,.25)}
 #bPost svg{width:22px;height:22px;fill:#f3e4c8}
-#bDex2{font-size:13px;letter-spacing:.12em;color:var(--indigo);text-decoration:underline;text-underline-offset:3px;font-family:system-ui,"Hiragino Sans",sans-serif;position:relative}
-@media (max-height:720px){#panel{gap:5px;padding-top:12px}#rKind{font-size:28px}#rLine{font-size:12.5px;line-height:1.45}#inName{height:40px;font-size:16px}#bDice{height:40px}#bAgain,#bPost{height:48px}#bPost{width:48px}#rSeal{width:38px;height:38px;font-size:16px}#bDex2{font-size:12px}}
-@media (max-height:660px){#rLine{display:none}}
+#bDex2{height:34px;padding:0 10px;border-radius:17px;display:flex;align-items:center;gap:5px;box-shadow:inset 0 0 0 1.5px var(--indigo);color:var(--indigo);font-family:system-ui,sans-serif;font-size:12px;font-weight:700;flex:none}#bDex2 svg{width:18px;height:18px;stroke:var(--indigo);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media (max-height:720px){#panel{gap:5px;padding-top:12px}#rKind{font-size:28px}#rLine{font-size:12.5px;line-height:1.45}#inName{height:40px;font-size:16px}#bDice{height:40px}#bAgain,#bPost{height:48px}#bPost{width:48px}#rSeal{width:38px;height:38px;font-size:16px}}
+@media (max-height:700px){#rLine{display:none}}
 /* 図鑑・遊び方・共有 */
 .sheet{position:fixed;inset:0;z-index:20;background:radial-gradient(ellipse at 50% 30%,#5a4030,#241912);display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(var(--bot) + 14px);color:#f3e4c8}
 #dexHead{display:flex;align-items:baseline;justify-content:space-between}
@@ -194,11 +194,10 @@ input{-webkit-user-select:text;user-select:text}
 <section id="vRes" class="view" hidden>
   <div id="panel">
     <div id="rKindRow"><div id="rKind"></div><div id="rSeal"></div></div>
-    <div id="rMeta"></div>
+    <div id="rMeta"><button id="bDex2" type="button" aria-label="dex"><svg viewBox="0 0 24 24"><path d="M4 9h16l-1.4 8.2a3 3 0 0 1-3 2.5H8.4a3 3 0 0 1-3-2.5z"/><path d="M8 9V6.6h8V9M3.5 21.2h17"/></svg><b id="bDex2N"></b></button></div>
     <p id="rLine"></p>
     <div id="nameRow"><input id="inName" type="text" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="bDice" type="button" aria-label="random"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M8.6 8.6v.1M15.4 8.6v.1M12 12v.1M8.6 15.4v.1M15.4 15.4v.1"/></svg></button></div>
     <div class="rBtns"><button id="bAgain" class="seal" type="button"></button><button id="bPost" type="button" aria-label="X"><svg viewBox="0 0 24 24"><path d="M17.8 2.5h3.3l-7.2 8.2 8.5 10.8h-6.6l-5.2-6.6-5.9 6.6H1.4l7.7-8.8L1 2.5h6.8l4.7 6.1zm-1.2 17.1h1.8L6.9 4.3H5z"/></svg></button></div>
-    <button id="bDex2" type="button"></button>
   </div>
 </section>
 
@@ -246,6 +245,6 @@ input{-webkit-user-select:text;user-select:text}
 <script src="support.js?v=1" data-ja="お茶" data-en="a cup of tea" data-ko="차"></script>
 <script src="data.js?v=1"></script>
 <script src="sfx.js?v=1"></script>
-<script type="module" src="game.js?v=1"></script>
+<script type="module" src="game.js?v=2"></script>
 </body>
 </html>

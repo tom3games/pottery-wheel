@@ -2,6 +2,7 @@ import * as THREE from './vendor/three.module.min.js'
 import { N, SPEED, newClay, apply, step, startMode, classify, KINDS, kindOf, H0, RMAX } from './clay.js?v=1'
 
 const $ = id => document.getElementById(id)
+const dexBtn = $('bDex2')
 const TXT = window.TXT, GLAZES = window.GLAZES, TIME = window.TIME
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch (e) { return d } },
@@ -189,11 +190,11 @@ function playCam() {
   const el = 17 * Math.PI / 180, half = d * TAN
   return { d, el: 17, ty: 1.8 - (0.5 - 0.42) * 2 * half / Math.cos(el) }
 }
-function fitCam(h, rmax, fracY, el) {
+function fitCam(h, rmax, area, el) {
   const a = W / Hh, half0 = TAN
-  const dH = (h * 1.45) / (2 * half0 * 0.44), dW = (rmax * 2.0) / (2 * half0 * a * 0.8)
+  const dH = (h * 1.4) / (2 * half0 * area * 0.88), dW = (rmax * 2.0) / (2 * half0 * a * 0.8)
   const d = Math.max(dH, dW, 7), half = d * TAN
-  return { d, el, ty: h * 0.5 - (0.5 - fracY) * 2 * half / Math.cos(el * Math.PI / 180) }
+  return { d, el, ty: h * 0.5 - (0.5 - area / 2) * 2 * half / Math.cos(el * Math.PI / 180) }
 }
 function setCam(c) { cam.d = c.d; cam.ty = c.ty; cam.el = c.el }
 function tweenCam(to, sec = 1) { camFrom = { ...cam }; camTo = to; camT = 0; camDur = sec }
@@ -211,7 +212,8 @@ function resize() {
   if (state === 'title' || state === 'play') setCam(playCam())
   else if (state === 'res') setCam(resCam())
 }
-const resCam = () => fitCam(clay.H, Math.max(...clay.R), 0.3, 21)
+const resCam = () => { const pt = $('panel').getBoundingClientRect().top; return fitCam(clay.H, Math.max(...clay.R), Math.max(0.3, Math.min(0.75, (pt > 0 ? pt : Hh * 0.55) / Hh)), 21) }
+new ResizeObserver(() => { if (state === 'res') tweenCam(resCam(), 0.4) }).observe($('panel'))
 
 // ---------------- 入力 ----------------
 const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), hit = new THREE.Vector3(), ndc = new THREE.Vector2()
@@ -314,7 +316,7 @@ function chooseGlaze(g) {
   $('kiln').classList.add('on'); Snd.play('fire', { vol: 0.9, jitter: 0, room: 0.2 }); Snd.duck(0.3, 3)
   setTimeout(() => {
     $('kiln').classList.remove('on')
-    const f = $('flash'); f.style.transition = 'none'; f.style.opacity = 0.9; requestAnimationFrame(() => { f.style.transition = 'opacity 1.1s'; f.style.opacity = 0 })
+    const f = $('flash'); f.style.visibility = 'visible'; f.style.transition = 'none'; f.style.opacity = 0.9; requestAnimationFrame(() => { f.style.transition = 'opacity 1.1s'; f.style.opacity = 0 }); setTimeout(() => { f.style.visibility = 'hidden' }, 1300)
     reveal(g, youhen); firing = false
   }, 2600)
 }
@@ -348,6 +350,8 @@ function renderResult() {
   if (piece.newKind) add(T.fresh, 'nw')
   add(gname(g), 'gl'); if (piece.youhen) add(T.youhen, 'hen')
   for (const t of piece.traits.slice(0, 2)) add(T.traits[t])
+  meta.appendChild(dexBtn)
+  const kl = kname(k).length; $('rKind').style.fontSize = kl > 6 ? '22px' : kl > 4 ? '27px' : ''
   $('inName').placeholder = T.nameHolder
 }
 
@@ -458,7 +462,7 @@ function recFrame(now) {
 function updateDexN() {
   const n = Object.keys(dex.k).length
   $('bDexN').textContent = n + '/' + KINDS.length; $('dexN').textContent = n + '/' + KINDS.length + '  ' + Object.keys(dex.g).length + '/' + GLAZES.length
-  $('bDex2').textContent = L().dex + ' ' + n + '/' + KINDS.length
+  $('bDex2N').textContent = n + '/' + KINDS.length
 }
 let dexTab = 'k', dexBack = 'title'
 function renderDex() {
