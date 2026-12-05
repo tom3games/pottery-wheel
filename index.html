@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>ろくろ工房｜陶芸ゲーム｜60秒で器を作る</title>
+<meta name="description" content="回るろくろの粘土を指でなぞって、60秒で器を作る無料の陶芸ゲーム。壺か湯のみか謎の物体か、できあがりは形で決まる。釉薬を選んで窯で焼き、作品に名前をつけて共有できる。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ろくろ工房｜60秒で器を作る陶芸ゲーム">
+<meta property="og:description" content="回るろくろの粘土を指でなぞって器を作る。壺か湯のみか謎の物体か、形で決まる。釉薬を選んで窯で焼き、名前をつけて共有。">
+<meta property="og:image" content="https://tom3games.github.io/pottery-wheel/og.png">
+<meta property="og:url" content="https://tom3games.com/play/pottery-wheel/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://tom3games.com/play/pottery-wheel/">
+<script id="ghMove">if(location.hostname==='tom3games.github.io'){location.replace('https://tom3games.com/play/pottery-wheel/'+location.search+location.hash)}</script>
+<style>
+:root{--ink:#2b211a;--paper:#efe5d0;--paper2:#e4d6b9;--indigo:#263d63;--seal:#b13b27;--seal2:#872716;--kiln:#e98a2e;--bot:calc(env(safe-area-inset-bottom) + var(--inapp-bot,0px))}
+[hidden]{display:none!important}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%;background:#2a1f18}
+html,body{margin:0;height:100%;overflow:hidden}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;color:var(--ink);background:#2a1f18;overscroll-behavior:none}
+button,canvas{touch-action:manipulation}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+input{-webkit-user-select:text;user-select:text}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;z-index:0}
+.view{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden}
+.view>*{pointer-events:auto}
+#boot-err{position:fixed;inset:auto 8px 8px 8px;z-index:99;background:#fff;color:#b00;font:12px/1.4 monospace;white-space:pre-wrap;padding:10px;border-radius:8px}
+/* 読み込み */
+#load{position:fixed;inset:0;z-index:50;background:radial-gradient(ellipse at 50% 40%,#4a3426,#1f1611 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;transition:opacity .5s}
+#load.off{opacity:0;pointer-events:none}
+#load svg{width:120px;height:120px}
+#load .wheel{transform-origin:60px 78px;animation:spin 1.4s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#loadBar{width:150px;height:3px;background:rgba(255,255,255,.18);border-radius:2px;overflow:hidden}
+#loadBar i{display:block;height:100%;width:0;background:#e9b774;transition:width .25s}
+#loadT{font-size:13px;letter-spacing:.3em;color:#e8d6b8}
+/* ボタン */
+.seal{display:flex;align-items:center;justify-content:center;background:radial-gradient(120% 140% at 30% 15%,#cf5a42 0%,var(--seal) 45%,var(--seal2) 100%);color:#fbeedd;border-radius:12px;box-shadow:inset 0 1.5px 0 rgba(255,220,200,.45),inset 0 -3px 6px rgba(60,10,0,.35),0 6px 14px rgba(0,0,0,.35);letter-spacing:.3em;font-weight:700}
+.seal:active{transform:translateY(2px);filter:brightness(.94)}
+.round{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(32,22,16,.62);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);box-shadow:inset 0 0 0 1px rgba(255,236,206,.28)}
+.round svg{width:22px;height:22px;stroke:#f3e4c8;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.round:active{background:rgba(70,48,32,.8)}
+/* タイトル */
+#vTitle .top{position:absolute;top:calc(env(safe-area-inset-top) + 10px);right:12px;display:flex;gap:8px}
+#vTitle .top #bLang{width:auto;min-width:44px;padding:0 12px;font-size:13px;color:#f3e4c8;letter-spacing:.05em;font-family:system-ui,sans-serif}
+#ttl{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 11svh);text-align:center;pointer-events:none;color:#f6e9d0}
+#ttl h1{margin:0;font-size:clamp(40px,12.5vw,56px);line-height:1;letter-spacing:.14em;text-indent:.14em;font-weight:900;text-shadow:0 2px 0 rgba(30,15,5,.55),0 8px 24px rgba(0,0,0,.45)}
+#ttl p{margin:12px 0 0;font-size:15px;letter-spacing:.35em;text-indent:.35em;color:#ecc98f;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+#ttl .kana{display:block;margin-top:6px;font-size:11px;letter-spacing:.5em;text-indent:.5em;opacity:.7}
+.bottomcol{position:absolute;left:0;right:0;bottom:calc(var(--bot) + 18px);display:flex;flex-direction:column;align-items:center;gap:12px;pointer-events:none}
+.bottomcol>*{pointer-events:auto}
+#bStart{width:min(76vw,300px);height:62px;font-size:24px}
+.sub2{display:flex;gap:10px}
+.pill{height:40px;padding:0 16px;border-radius:20px;display:flex;align-items:center;gap:8px;background:rgba(32,22,16,.62);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);box-shadow:inset 0 0 0 1px rgba(255,236,206,.28);color:#f3e4c8;font-size:14px;letter-spacing:.12em;font-family:system-ui,"Hiragino Sans",sans-serif}
+.pill svg{width:20px;height:20px;stroke:#f3e4c8;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.pill b{font-weight:600;font-size:12px;color:#ecc98f}
+/* 遊ぶ */
+#hud{position:absolute;left:14px;right:14px;top:calc(env(safe-area-inset-top) + 10px);display:flex;align-items:flex-start;justify-content:space-between;pointer-events:none}
+#hud>*{pointer-events:auto}
+#clock{pointer-events:none;color:#f6e9d0;text-shadow:0 2px 10px rgba(0,0,0,.55)}
+#clockN{font-size:46px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+#clockN.low{color:#ff9d7a}
+#clockBar{width:min(52vw,210px);height:4px;border-radius:2px;background:rgba(255,255,255,.2);margin-top:6px;overflow:hidden}
+#clockBar i{display:block;height:100%;width:100%;background:#ecc98f;transform-origin:left}
+#hint{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 82px);text-align:center;font-size:15px;letter-spacing:.18em;color:#f6e9d0;text-shadow:0 1px 8px rgba(0,0,0,.7);pointer-events:none;transition:opacity .8s}
+#hint.off{opacity:0}
+#ctl{position:absolute;left:16px;right:16px;bottom:calc(var(--bot) + 16px);display:flex;align-items:flex-end;justify-content:space-between;pointer-events:none}
+#ctl>*{pointer-events:auto}
+#bSpeed{width:84px;height:84px;border-radius:50%;background:radial-gradient(circle at 35% 25%,#4a4038,#1c1612 70%);box-shadow:inset 0 0 0 2px rgba(255,236,206,.28),0 6px 14px rgba(0,0,0,.45);position:relative}
+#bSpeed svg{width:100%;height:100%;display:block}
+#bSpeed .knob{transform-origin:42px 42px;transition:transform .22s cubic-bezier(.3,1.5,.5,1)}
+#bDone{width:84px;height:84px;border-radius:50%;flex-direction:column;gap:2px;font-size:14px;letter-spacing:.1em}
+#bDone svg{width:30px;height:30px;stroke:#fbeedd;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#tip{position:fixed;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;pointer-events:none;z-index:8;background:radial-gradient(circle at 40% 35%,rgba(255,226,196,.85),rgba(222,166,128,.6) 70%);box-shadow:0 0 0 1.5px rgba(120,70,40,.55),0 4px 14px rgba(0,0,0,.35);opacity:0;transition:opacity .12s}
+#tip.on{opacity:.9}
+/* 釉薬・窯 */
+#vFire{background:radial-gradient(ellipse at 50% 55%,rgba(20,10,5,.35),rgba(15,8,4,.8))}
+#fireCard{position:absolute;left:0;right:0;bottom:calc(var(--bot) + 24px);text-align:center;color:#f6e9d0}
+#fireCard h2{margin:0;font-size:24px;letter-spacing:.3em;text-indent:.3em}
+#fireCard p{margin:8px 0 18px;font-size:13px;letter-spacing:.18em;color:#ecc98f}
+#glz{display:flex;justify-content:center;gap:14px}
+.gz{width:92px;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:14px;letter-spacing:.1em;color:#f6e9d0}
+.gz i{display:block;width:72px;height:72px;border-radius:50%;box-shadow:inset 0 -8px 14px rgba(0,0,0,.35),inset 0 6px 10px rgba(255,255,255,.35),0 6px 14px rgba(0,0,0,.45)}
+.gz:active i{transform:scale(.94)}
+.gz.new b{position:absolute;margin:-4px 0 0 52px;background:var(--seal);color:#fff;font-size:10px;letter-spacing:.05em;padding:1px 6px;border-radius:8px;font-family:system-ui,sans-serif}
+#kiln{position:fixed;inset:0;z-index:7;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 60%,rgba(255,150,40,.9),rgba(190,60,10,.75) 45%,rgba(40,10,0,.95) 90%);transition:opacity .6s}
+#kiln.on{opacity:1;animation:flick .18s steps(2) infinite alternate}
+@keyframes flick{from{filter:brightness(.92)}to{filter:brightness(1.1)}}
+#flash{position:fixed;inset:0;z-index:7;pointer-events:none;background:#fff6dc;opacity:0}
+/* 結果 */
+#panel{position:absolute;left:0;right:0;bottom:0;max-height:62svh;padding:18px 18px calc(var(--bot) + 16px);background:linear-gradient(180deg,rgba(239,229,208,0) 0,rgba(239,229,208,.97) 22px,var(--paper) 100%);display:flex;flex-direction:column;align-items:center;gap:8px;overflow:hidden}
+#panel:before{content:"";position:absolute;inset:22px 0 0;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2'/><feColorMatrix values='0 0 0 0 .4 0 0 0 0 .3 0 0 0 0 .2 0 0 0 .09 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>");pointer-events:none}
+#rKindRow{display:flex;align-items:center;gap:12px;position:relative}
+#rKind{font-size:34px;font-weight:900;letter-spacing:.12em;line-height:1.1}
+#rSeal{width:44px;height:44px;border-radius:6px;background:var(--seal);color:#fbeedd;font-size:19px;font-weight:900;display:flex;align-items:center;justify-content:center;letter-spacing:0;line-height:1;transform:rotate(-6deg);box-shadow:inset 0 0 0 2px rgba(255,220,200,.5);flex:none;text-align:center}
+#rSeal.mei{font-size:15px;writing-mode:vertical-rl}
+#rLine{margin:0;font-size:14px;line-height:1.55;text-align:center;letter-spacing:.06em;position:relative}
+#rMeta{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;position:relative}
+#rMeta span{font-size:12px;padding:2px 10px;border-radius:10px;background:var(--indigo);color:#f2ead8;letter-spacing:.1em;font-family:system-ui,"Hiragino Sans",sans-serif}
+#rMeta span.gl{background:none;color:var(--indigo);box-shadow:inset 0 0 0 1.5px var(--indigo);font-weight:600}
+#rMeta span.hen{background:var(--seal)}
+#rMeta span.nw{background:#d99a1f;color:#2b1d05;font-weight:700}
+#nameRow{display:flex;gap:8px;width:min(100%,360px);position:relative}
+#inName{flex:1;min-width:0;height:44px;border-radius:8px;border:0;background:rgba(255,252,243,.85);box-shadow:inset 0 0 0 1.5px rgba(38,61,99,.55);padding:0 12px;font:inherit;font-size:18px;letter-spacing:.1em;color:var(--ink);outline:none;text-align:center}
+#inName:focus{box-shadow:inset 0 0 0 2.5px var(--indigo)}
+#bDice{width:44px;height:44px;border-radius:8px;background:var(--indigo);display:flex;align-items:center;justify-content:center}
+#bDice svg{width:24px;height:24px;stroke:#f2ead8;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.rBtns{display:flex;gap:10px;width:min(100%,360px);position:relative}
+#bAgain{flex:1;height:54px;font-size:21px}
+#bPost{width:54px;height:54px;border-radius:12px;background:#17120f;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),0 4px 10px rgba(0,0,0,.25)}
+#bPost svg{width:22px;height:22px;fill:#f3e4c8}
+#bDex2{font-size:13px;letter-spacing:.12em;color:var(--indigo);text-decoration:underline;text-underline-offset:3px;font-family:system-ui,"Hiragino Sans",sans-serif;position:relative}
+@media (max-height:720px){#panel{gap:5px;padding-top:12px}#rKind{font-size:28px}#rLine{font-size:12.5px;line-height:1.45}#inName{height:40px;font-size:16px}#bDice{height:40px}#bAgain,#bPost{height:48px}#bPost{width:48px}#rSeal{width:38px;height:38px;font-size:16px}#bDex2{font-size:12px}}
+@media (max-height:660px){#rLine{display:none}}
+/* 図鑑・遊び方・共有 */
+.sheet{position:fixed;inset:0;z-index:20;background:radial-gradient(ellipse at 50% 30%,#5a4030,#241912);display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(var(--bot) + 14px);color:#f3e4c8}
+#dexHead{display:flex;align-items:baseline;justify-content:space-between}
+#dexHead h2{margin:0;font-size:24px;letter-spacing:.25em}
+#dexN{font-size:15px;color:#ecc98f;letter-spacing:.1em}
+#dexTabs{display:flex;gap:8px;margin:12px 0 10px}
+#dexTabs button{flex:1;height:36px;border-radius:18px;font-size:14px;letter-spacing:.18em;box-shadow:inset 0 0 0 1.5px rgba(236,201,143,.5);color:#ecc98f}
+#dexTabs button.on{background:#ecc98f;color:#2b1d0d;font-weight:700}
+#dexPage{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-content:start;padding-bottom:6px}
+.dc{border-radius:10px;background:rgba(255,236,206,.07);box-shadow:inset 0 0 0 1px rgba(255,236,206,.16);padding:8px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:112px}
+.dc svg{width:62px;height:62px}
+.dc em{font-style:normal;font-size:12px;letter-spacing:.06em;text-align:center;line-height:1.3;min-height:30px;display:flex;align-items:center}
+.dc.no{opacity:.5}
+.dc.no em{color:#9b8a72}
+.dc small{font-size:10px;font-family:system-ui,sans-serif;color:#ecc98f;letter-spacing:.05em;text-align:center;line-height:1.2}
+.bClose{margin:10px auto 0;height:46px;min-width:150px;padding:0 24px;font-size:17px;flex:none}
+#howCard{margin:auto 0;padding:6px 4px}
+#howCard h2{margin:0 0 12px;text-align:center;font-size:24px;letter-spacing:.3em}
+#howList{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;counter-reset:n}
+#howList li{counter-increment:n;position:relative;padding:8px 10px 8px 54px;border-radius:10px;background:rgba(255,236,206,.07);box-shadow:inset 0 0 0 1px rgba(255,236,206,.16)}
+#howList li:before{content:counter(n);position:absolute;left:12px;top:50%;margin-top:-16px;width:32px;height:32px;border-radius:50%;background:var(--seal);color:#fbeedd;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px}
+#howList b{display:block;font-size:16px;letter-spacing:.12em;margin-bottom:2px}
+#howList span{display:block;font-size:12.5px;line-height:1.5;color:#e0cfae;font-family:system-ui,"Hiragino Sans",sans-serif}
+#howNote{margin:12px 2px 0;font-size:12px;line-height:1.6;color:#d6c3a1;font-family:system-ui,"Hiragino Sans",sans-serif}
+#howCredit{margin:6px 2px 0;font-size:10px;line-height:1.5;color:#a8977c;font-family:system-ui,sans-serif}
+@media (max-height:720px){#howCard h2{font-size:20px;margin-bottom:8px}#howList{gap:6px}#howList li{padding:5px 8px 5px 48px}#howList b{font-size:14px}#howList span{font-size:11.5px;line-height:1.4}#howNote{font-size:11px;margin-top:8px}#howCredit{font-size:9px}.bClose{height:40px;margin-top:6px}}
+#shareSheet{z-index:30;background:rgba(10,6,3,.6);justify-content:flex-end;padding:0}
+#shareBox{background:var(--paper);padding:18px 18px calc(var(--bot) + 18px);display:flex;flex-direction:column;gap:10px;border-radius:18px 18px 0 0;align-items:stretch;color:var(--ink)}
+#shareBox button{height:50px;border-radius:10px;font-size:16px;letter-spacing:.12em;display:flex;align-items:center;justify-content:center;gap:10px;background:var(--indigo);color:#f2ead8;font-family:system-ui,"Hiragino Sans",sans-serif;font-weight:600}
+#shareBox button.x{background:#17120f}
+#shareBox button.q{background:none;color:var(--ink);box-shadow:inset 0 0 0 1.5px rgba(43,33,26,.35);height:42px}
+#shareBox button:disabled{opacity:.45}
+#shareNote{margin:0;font-size:12px;color:#7a5a3a;text-align:center;min-height:16px;font-family:system-ui,sans-serif}
+#toast{position:fixed;left:50%;bottom:calc(var(--bot) + 110px);transform:translateX(-50%);z-index:40;background:rgba(20,14,10,.88);color:#f6e9d0;padding:8px 16px;border-radius:18px;font-size:13px;letter-spacing:.08em;font-family:system-ui,sans-serif;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="kiln"></div><div id="flash"></div>
+
+<section id="load">
+  <svg viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="60" cy="96" rx="44" ry="12" fill="#3b2a1e"/><g class="wheel"><ellipse cx="60" cy="78" rx="34" ry="9" fill="#6b4a33"/><ellipse cx="60" cy="74" rx="34" ry="9" fill="#8a6446"/><path d="M60 74 m-34 0 a34 9 0 0 0 68 0" fill="none"/><path d="M42 74 q-4-30 8-44 h20 q12 14 8 44 q-18 8-36 0z" fill="#b98a64"/><ellipse cx="60" cy="30" rx="10" ry="3.4" fill="#d3aa84"/><path d="M48 52 q12 5 24 0" stroke="#8a6446" stroke-width="2" fill="none"/></g></svg>
+  <div id="loadBar"><i></i></div><div id="loadT"></div>
+</section>
+
+<section id="vTitle" class="view" hidden>
+  <div class="top"><button id="bLang" class="round" type="button"></button><button id="bSnd" class="round" type="button" aria-label="sound"></button></div>
+  <div id="ttl"><h1 id="tT"></h1><p id="tS"></p></div>
+  <div class="bottomcol">
+    <button id="bStart" class="seal" type="button"></button>
+    <div class="sub2">
+      <button id="bHow" class="pill" type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.2 9.4a2.9 2.9 0 1 1 4.3 2.5c-.9.5-1.5 1.1-1.5 2.1M12 17.2v.2"/></svg><span id="bHowT"></span></button>
+      <button id="bDex" class="pill" type="button"><svg viewBox="0 0 24 24"><path d="M4 9h16l-1.4 8.2a3 3 0 0 1-3 2.5H8.4a3 3 0 0 1-3-2.5z"/><path d="M8 9V6.6h8V9M3.5 21.2h17"/></svg><span id="bDexT"></span><b id="bDexN"></b></button>
+    </div>
+  </div>
+</section>
+
+<section id="vPlay" class="view" hidden>
+  <div id="hud">
+    <div id="clock"><div id="clockN">60</div><div id="clockBar"><i></i></div></div>
+    <button id="bSnd2" class="round" type="button" aria-label="sound"></button>
+  </div>
+  <div id="hint"></div>
+  <div id="ctl">
+    <button id="bSpeed" type="button" aria-label="speed"><svg viewBox="0 0 84 84">
+      <g fill="none" stroke="rgba(236,201,143,.55)" stroke-width="2" stroke-linecap="round"><path d="M16 56 A30 30 0 0 1 22 22"/><path d="M62 22 A30 30 0 0 1 68 56"/></g>
+      <g class="pips" fill="rgba(236,201,143,.25)"><circle class="p0" cx="22" cy="68" r="4"/><circle class="p1" cx="42" cy="73" r="4"/><circle class="p2" cx="62" cy="68" r="4"/></g>
+      <g class="knob"><circle cx="42" cy="42" r="20" fill="#6a5846"/><circle cx="42" cy="42" r="20" fill="none" stroke="#d9c4a0" stroke-width="1.5"/><path d="M42 42 V26" stroke="#ffe3ae" stroke-width="4" stroke-linecap="round"/></g></svg></button>
+    <button id="bDone" class="seal" type="button"><svg viewBox="0 0 24 24"><path d="M5 12.6l4.4 4.4L19 7.4"/></svg><span id="bDoneT"></span></button>
+  </div>
+</section>
+
+<section id="vFire" class="view" hidden>
+  <div id="fireCard"><h2 id="fT"></h2><p id="fS"></p><div id="glz"></div></div>
+</section>
+
+<section id="vRes" class="view" hidden>
+  <div id="panel">
+    <div id="rKindRow"><div id="rKind"></div><div id="rSeal"></div></div>
+    <div id="rMeta"></div>
+    <p id="rLine"></p>
+    <div id="nameRow"><input id="inName" type="text" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="bDice" type="button" aria-label="random"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M8.6 8.6v.1M15.4 8.6v.1M12 12v.1M8.6 15.4v.1M15.4 15.4v.1"/></svg></button></div>
+    <div class="rBtns"><button id="bAgain" class="seal" type="button"></button><button id="bPost" type="button" aria-label="X"><svg viewBox="0 0 24 24"><path d="M17.8 2.5h3.3l-7.2 8.2 8.5 10.8h-6.6l-5.2-6.6-5.9 6.6H1.4l7.7-8.8L1 2.5h6.8l4.7 6.1zm-1.2 17.1h1.8L6.9 4.3H5z"/></svg></button></div>
+    <button id="bDex2" type="button"></button>
+  </div>
+</section>
+
+<section id="vDex" class="sheet" hidden>
+  <div id="dexHead"><h2 id="dexT"></h2><span id="dexN"></span></div>
+  <div id="dexTabs"><button id="tabK" type="button"></button><button id="tabG" type="button"></button></div>
+  <div id="dexPage"></div>
+  <button id="bDexClose" class="bClose seal" type="button"></button>
+</section>
+
+<section id="vHow" class="sheet" hidden>
+  <div id="howCard"><h2 id="howT"></h2><ol id="howList"></ol><p id="howNote"></p><p id="howCredit"></p></div>
+  <button id="bHowClose" class="bClose seal" type="button"></button>
+</section>
+
+<section id="shareSheet" class="sheet" hidden>
+  <div id="shareBox"><button id="bShX" class="x" type="button"></button><button id="bShImg" type="button"></button><button id="bShVid" type="button"></button><p id="shareNote"></p><button id="bShClose" class="q" type="button"></button></div>
+</section>
+<div id="tip"></div><div id="toast"></div>
+
+<script>
+// ブラウザの拡大を止める（ピンチ・ダブルタップ・Ctrl+ホイール）
+(function(){
+  var opt={passive:false};
+  ['gesturestart','gesturechange','gestureend'].forEach(function(n){document.addEventListener(n,function(e){e.preventDefault()},opt)});
+  document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length>1)e.preventDefault()},opt);
+  var last=0;document.addEventListener('touchend',function(e){var n=Date.now();if(n-last<300&&!(e.target.closest&&e.target.closest('button,a,input')))e.preventDefault();last=n},opt);
+  document.addEventListener('dblclick',function(e){e.preventDefault()},opt);
+  window.addEventListener('wheel',function(e){if(e.ctrlKey)e.preventDefault()},opt);
+  window.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&['+','-','=','0',';'].indexOf(e.key)>=0)e.preventDefault()});
+})();
+// 起動失敗の保険。JS が動いたか（__jsUp）で判定し、読み込み中は失敗と出さない
+(function(){
+  var errs=[];window.__errs=errs;window.__jsUp=true;
+  window.addEventListener('error',function(e){errs.push((e.message||'error')+' @'+(e.filename||'')+':'+(e.lineno||''))});
+  window.addEventListener('unhandledrejection',function(e){errs.push('reject: '+(e.reason&&e.reason.message||e.reason))});
+  setTimeout(function(){
+    if(window.__potReady) return;
+    var d=document.createElement('div');d.id='boot-err';
+    d.textContent='起動できませんでした / failed to start\n'+(errs.join('\n')||'(no error captured)')+'\n'+navigator.userAgent;
+    document.body.appendChild(d);
+  },12000);
+})();
+</script>
+<script src="support.js?v=1" data-ja="お茶" data-en="a cup of tea" data-ko="차"></script>
+<script src="data.js?v=1"></script>
+<script src="sfx.js?v=1"></script>
+<script type="module" src="game.js?v=1"></script>
+</body>
+</html>

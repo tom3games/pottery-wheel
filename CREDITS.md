@@ -1,0 +1,14 @@
+- snd/wheel_lo.mp3: 100 CC0 SFX #2 / rubberduck / CC0
+- snd/wheel_mid.mp3: 100 CC0 SFX #2 / rubberduck / CC0
+- snd/wheel_hi.mp3: 100 CC0 SFX #2 / rubberduck / CC0
+- snd/bgm.mp3: Japanese Lofi HipHop Track / pickentcode / CC0
+- snd/fire.mp3: File:WWS Fireoftheforge.ogg / Work With Sounds / La Fonderie / CC BY 4.0
+- snd/ding.mp3: Bell dings/chimes / PWL / CC0
+- snd/ding2.mp3: Bell dings/chimes / PWL / CC0
+- snd/jingle.mp3: 85 Short music jingles / Kenney / CC0
+- snd/crack.mp3: 75 CC0 breaking / falling / hit sfx / rubberduck / CC0
+- snd/sq1.mp3: 40 CC0 water / splash / slime SFX / rubberduck / CC0
+- snd/sq2.mp3: 40 CC0 water / splash / slime SFX / rubberduck / CC0
+- snd/sq3.mp3: 40 CC0 water / splash / slime SFX / rubberduck / CC0
+- snd/sq4.mp3: 40 CC0 water / splash / slime SFX / rubberduck / CC0
+- snd/sq5.mp3: 40 CC0 water / splash / slime SFX / rubberduck / CC0
