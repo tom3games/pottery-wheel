@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>ろくろ工房｜陶芸ゲーム｜60秒で器を作る</title>
-<meta name="description" content="回るろくろの粘土を指でなぞって、60秒で器を作る無料の陶芸ゲーム。壺か湯のみか謎の物体か、できあがりは形で決まる。釉薬を選んで窯で焼き、作品に名前をつけて共有できる。">
+<title>ろくろ工房｜陶芸ゲーム｜好きな器を自由に作る</title>
+<meta name="description" content="回るろくろの粘土を指でなぞって、好きな器を自由に作る無料の陶芸ゲーム。壺か湯のみか謎の物体か、できあがりは形で決まる。13色の釉薬から選んで窯で焼き、名前をつけて作品棚に並べ、共有できる。">
 <meta property="og:type" content="website">
-<meta property="og:title" content="ろくろ工房｜60秒で器を作る陶芸ゲーム">
+<meta property="og:title" content="ろくろ工房｜好きな器を自由に作る陶芸ゲーム">
 <meta property="og:description" content="回るろくろの粘土を指でなぞって器を作る。壺か湯のみか謎の物体か、形で決まる。釉薬を選んで窯で焼き、名前をつけて共有。">
 <meta property="og:image" content="https://tom3games.github.io/pottery-wheel/og.png">
 <meta property="og:url" content="https://tom3games.com/play/pottery-wheel/">
@@ -59,11 +59,6 @@ input{-webkit-user-select:text;user-select:text}
 /* 遊ぶ */
 #hud{position:absolute;left:14px;right:14px;top:calc(env(safe-area-inset-top) + 10px);display:flex;align-items:flex-start;justify-content:space-between;pointer-events:none}
 #hud>*{pointer-events:auto}
-#clock{pointer-events:none;color:#f6e9d0;text-shadow:0 2px 10px rgba(0,0,0,.55)}
-#clockN{font-size:46px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:.02em}
-#clockN.low{color:#ff9d7a}
-#clockBar{width:min(52vw,210px);height:4px;border-radius:2px;background:rgba(255,255,255,.2);margin-top:6px;overflow:hidden}
-#clockBar i{display:block;height:100%;width:100%;background:#ecc98f;transform-origin:left}
 #hint{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 82px);text-align:center;font-size:15px;letter-spacing:.18em;color:#f6e9d0;text-shadow:0 1px 8px rgba(0,0,0,.7);pointer-events:none;transition:opacity .8s}
 #hint.off{opacity:0}
 #ctl{position:absolute;left:16px;right:16px;bottom:calc(var(--bot) + 16px);display:flex;align-items:flex-end;justify-content:space-between;pointer-events:none}
@@ -80,11 +75,10 @@ input{-webkit-user-select:text;user-select:text}
 #fireCard{position:absolute;left:0;right:0;bottom:calc(var(--bot) + 24px);text-align:center;color:#f6e9d0}
 #fireCard h2{margin:0;font-size:24px;letter-spacing:.3em;text-indent:.3em}
 #fireCard p{margin:8px 0 18px;font-size:13px;letter-spacing:.18em;color:#ecc98f}
-#glz{display:flex;justify-content:center;gap:14px}
-.gz{width:92px;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:14px;letter-spacing:.1em;color:#f6e9d0}
-.gz i{display:block;width:72px;height:72px;border-radius:50%;box-shadow:inset 0 -8px 14px rgba(0,0,0,.35),inset 0 6px 10px rgba(255,255,255,.35),0 6px 14px rgba(0,0,0,.45)}
+#glz{display:grid;grid-template-columns:repeat(5,1fr);gap:10px 4px;width:min(94vw,380px);margin:0 auto}
+.gz{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11.5px;letter-spacing:.02em;color:#f6e9d0;white-space:nowrap}
+.gz i{display:block;width:min(13vw,52px);height:min(13vw,52px);border-radius:50%;box-shadow:inset 0 -8px 14px rgba(0,0,0,.35),inset 0 6px 10px rgba(255,255,255,.35),0 6px 14px rgba(0,0,0,.45)}
 .gz:active i{transform:scale(.94)}
-.gz.new b{position:absolute;margin:-4px 0 0 52px;background:var(--seal);color:#fff;font-size:10px;letter-spacing:.05em;padding:1px 6px;border-radius:8px;font-family:system-ui,sans-serif}
 #kiln{position:fixed;inset:0;z-index:7;pointer-events:none;opacity:0;visibility:hidden;background:radial-gradient(ellipse at 50% 60%,rgba(255,150,40,.9),rgba(190,60,10,.75) 45%,rgba(40,10,0,.95) 90%);transition:opacity .6s,visibility 0s .6s}
 #kiln.on{visibility:visible;transition:opacity .6s;opacity:1;animation:flick .18s steps(2) infinite alternate}
 @keyframes flick{from{filter:brightness(.92)}to{filter:brightness(1.1)}}
@@ -114,20 +108,16 @@ input{-webkit-user-select:text;user-select:text}
 #bDex2{height:34px;padding:0 10px;border-radius:17px;display:flex;align-items:center;gap:5px;box-shadow:inset 0 0 0 1.5px var(--indigo);color:var(--indigo);font-family:system-ui,sans-serif;font-size:12px;font-weight:700;flex:none}#bDex2 svg{width:18px;height:18px;stroke:var(--indigo);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 @media (max-height:720px){#panel{gap:5px;padding-top:12px}#rKind{font-size:28px}#rLine{font-size:12.5px;line-height:1.45}#inName{height:40px;font-size:16px}#bDice{height:40px}#bAgain,#bPost{height:48px}#bPost{width:48px}#rSeal{width:38px;height:38px;font-size:16px}}
 @media (max-height:700px){#rLine{display:none}}
-/* 図鑑・遊び方・共有 */
+/* 作品棚・遊び方・共有 */
 .sheet{position:fixed;inset:0;z-index:20;background:radial-gradient(ellipse at 50% 30%,#5a4030,#241912);display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(var(--bot) + 14px);color:#f3e4c8}
 #dexHead{display:flex;align-items:baseline;justify-content:space-between}
 #dexHead h2{margin:0;font-size:24px;letter-spacing:.25em}
 #dexN{font-size:15px;color:#ecc98f;letter-spacing:.1em}
-#dexTabs{display:flex;gap:8px;margin:12px 0 10px}
-#dexTabs button{flex:1;height:36px;border-radius:18px;font-size:14px;letter-spacing:.18em;box-shadow:inset 0 0 0 1.5px rgba(236,201,143,.5);color:#ecc98f}
-#dexTabs button.on{background:#ecc98f;color:#2b1d0d;font-weight:700}
-#dexPage{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-content:start;padding-bottom:6px}
+#dexPage{margin-top:12px;flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-content:start;padding-bottom:6px}
 .dc{border-radius:10px;background:rgba(255,236,206,.07);box-shadow:inset 0 0 0 1px rgba(255,236,206,.16);padding:8px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:112px}
 .dc svg{width:62px;height:62px}
 .dc em{font-style:normal;font-size:12px;letter-spacing:.06em;text-align:center;line-height:1.3;min-height:30px;display:flex;align-items:center}
-.dc.no{opacity:.5}
-.dc.no em{color:#9b8a72}
+.dexEmpty{grid-column:1/-1;text-align:center;margin:40px 0;color:#ecc98f;letter-spacing:.1em}
 .dc small{font-size:10px;font-family:system-ui,sans-serif;color:#ecc98f;letter-spacing:.05em;text-align:center;line-height:1.2}
 .bClose{margin:10px auto 0;height:46px;min-width:150px;padding:0 24px;font-size:17px;flex:none}
 #howCard{margin:auto 0;padding:6px 4px}
@@ -174,7 +164,7 @@ input{-webkit-user-select:text;user-select:text}
 
 <section id="vPlay" class="view" hidden>
   <div id="hud">
-    <div id="clock"><div id="clockN">60</div><div id="clockBar"><i></i></div></div>
+    <div></div>
     <button id="bSnd2" class="round" type="button" aria-label="sound"></button>
   </div>
   <div id="hint"></div>
@@ -194,7 +184,7 @@ input{-webkit-user-select:text;user-select:text}
 <section id="vRes" class="view" hidden>
   <div id="panel">
     <div id="rKindRow"><div id="rKind"></div><div id="rSeal"></div></div>
-    <div id="rMeta"><button id="bDex2" type="button" aria-label="dex"><svg viewBox="0 0 24 24"><path d="M4 9h16l-1.4 8.2a3 3 0 0 1-3 2.5H8.4a3 3 0 0 1-3-2.5z"/><path d="M8 9V6.6h8V9M3.5 21.2h17"/></svg><b id="bDex2N"></b></button></div>
+    <div id="rMeta"><button id="bDex2" type="button" aria-label="shelf"><svg viewBox="0 0 24 24"><path d="M4 9h16l-1.4 8.2a3 3 0 0 1-3 2.5H8.4a3 3 0 0 1-3-2.5z"/><path d="M8 9V6.6h8V9M3.5 21.2h17"/></svg><b id="bDex2N"></b></button></div>
     <p id="rLine"></p>
     <div id="nameRow"><input id="inName" type="text" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="bDice" type="button" aria-label="random"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M8.6 8.6v.1M15.4 8.6v.1M12 12v.1M8.6 15.4v.1M15.4 15.4v.1"/></svg></button></div>
     <div class="rBtns"><button id="bAgain" class="seal" type="button"></button><button id="bPost" type="button" aria-label="X"><svg viewBox="0 0 24 24"><path d="M17.8 2.5h3.3l-7.2 8.2 8.5 10.8h-6.6l-5.2-6.6-5.9 6.6H1.4l7.7-8.8L1 2.5h6.8l4.7 6.1zm-1.2 17.1h1.8L6.9 4.3H5z"/></svg></button></div>
@@ -203,7 +193,6 @@ input{-webkit-user-select:text;user-select:text}
 
 <section id="vDex" class="sheet" hidden>
   <div id="dexHead"><h2 id="dexT"></h2><span id="dexN"></span></div>
-  <div id="dexTabs"><button id="tabK" type="button"></button><button id="tabG" type="button"></button></div>
   <div id="dexPage"></div>
   <button id="bDexClose" class="bClose seal" type="button"></button>
 </section>
@@ -243,8 +232,8 @@ input{-webkit-user-select:text;user-select:text}
 })();
 </script>
 <script src="support.js?v=1" data-ja="お茶" data-en="a cup of tea" data-ko="차"></script>
-<script src="data.js?v=1"></script>
+<script src="data.js?v=2"></script>
 <script src="sfx.js?v=1"></script>
-<script type="module" src="game.js?v=4"></script>
+<script type="module" src="game.js?v=5"></script>
 </body>
 </html>

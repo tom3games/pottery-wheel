@@ -3,7 +3,7 @@ import { N, SPEED, newClay, apply, step, startMode, classify, KINDS, kindOf, H0,
 
 const $ = id => document.getElementById(id)
 const dexBtn = $('bDex2')
-const TXT = window.TXT, GLAZES = window.GLAZES, TIME = window.TIME
+const TXT = window.TXT, GLAZES = window.GLAZES, REC_MAX = 75
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v) } catch (e) { return d } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) {} },
@@ -14,7 +14,14 @@ const kname = k => lang === 'ja' ? k.ja : k.en
 const kline = k => lang === 'ja' ? k.jl : k.el
 const gname = g => lang === 'ja' ? g.ja : g.en
 let muted = store.get('pot_mute', false)
-let dex = store.get('pot_dex_v1', { k: {}, g: {}, plays: 0 })
+// 作品棚（作った順に残す。前の図鑑の作品も引き継ぐ）
+let shelf = store.get('pot_shelf_v1', null)
+if (!shelf) {
+  const old = store.get('pot_dex_v1', null); shelf = []
+  if (old && old.k) for (const id in old.k) { const e = old.k[id]; if (e && e.prof) shelf.push({ k: id, g: e.g, rank: e.rank || 0, prof: e.prof, name: e.name || '', t: 0 }) }
+  store.set('pot_shelf_v1', shelf)
+}
+const SHELF_MAX = 60
 
 // ---------------- 音 ----------------
 Snd.def({ sq: ['snd/sq1.mp3', 'snd/sq2.mp3', 'snd/sq3.mp3', 'snd/sq4.mp3', 'snd/sq5.mp3'], ding: 'snd/ding.mp3', ding2: 'snd/ding2.mp3', jingle: 'snd/jingle.mp3', crack: 'snd/crack.mp3', fire: 'snd/fire.mp3' })
@@ -196,7 +203,7 @@ function fitCam(h, rmax, area, el) {
   const d = Math.max(dH, dW, 7), half = d * TAN
   return { d, el, ty: h * 0.5 - (0.5 - area / 2) * 2 * half / Math.cos(el * Math.PI / 180) }
 }
-function setCam(c) { cam.d = c.d; cam.ty = c.ty; cam.el = c.el }
+function setCam(c) { cam.d = c.d; cam.ty = c.ty; cam.el = c.el; camT = 1 }
 function tweenCam(to, sec = 1) { camFrom = { ...cam }; camTo = to; camT = 0; camDur = sec }
 let camDur = 1
 function placeCam() {
@@ -248,7 +255,7 @@ const release = e => { if (e.pointerId !== pid) return; touching = false; mode =
 canvas.addEventListener('pointerup', release); canvas.addEventListener('pointercancel', release)
 
 // ---------------- 状態 ----------------
-let state = 'boot', over = false, timeLeft = TIME, hintT = 0, omega = SPEED[1].omega, lastSq = 0, spinAmt = 0
+let state = 'boot', over = false, playT = 0, hintT = 0, omega = SPEED[1].omega, lastSq = 0, spinAmt = 0
 let piece = null, glazeChoices = []
 const dbg = { paused: false, stepN: 0 }
 
@@ -272,7 +279,7 @@ function toTitle() {
 }
 function startPlay() {
   Snd.init()
-  resetClay(); state = 'play'; over = false; timeLeft = TIME; hintT = 4.2
+  resetClay(); state = 'play'; over = false; playT = 0; hintT = 4.2
   show('vPlay'); $('hint').classList.remove('off'); $('hint').textContent = L().hint
   setCam(playCam()); setSpeed(speed, false); Snd.loop('bgm', 'snd/bgm.mp3', 0.12, 0.8)
   $('kiln').classList.remove('on')
@@ -280,7 +287,7 @@ function startPlay() {
 }
 function hintOff() { $('hint').classList.add('off') }
 
-// 時間切れ・できた
+// できた
 function endPlay() {
   if (over) return
   over = true; touching = false; tip.classList.remove('on')
@@ -294,12 +301,10 @@ function endPlay() {
 }
 function openFire() {
   state = 'fire'; show('vFire'); omega = 0
-  const common = GLAZES.filter(g => !g.rare), pool = common.slice()
-  glazeChoices = []
-  while (glazeChoices.length < 3) glazeChoices.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0])
+  glazeChoices = GLAZES.slice()
   const box = $('glz'); box.innerHTML = ''
   for (const g of glazeChoices) {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'gz' + (dex.g[g.id] ? '' : ' new'); b.dataset.g = g.id
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'gz'; b.dataset.g = g.id
     b.innerHTML = `<i style="background:radial-gradient(circle at 35% 28%,${g.a},${g.b} 82%)"></i><span>${gname(g)}</span>`
     b.onclick = () => chooseGlaze(g)
     box.appendChild(b)
@@ -309,36 +314,30 @@ function openFire() {
 let firing = false
 function chooseGlaze(g) {
   if (firing) return; firing = true
-  let youhen = false
-  if (Math.random() < 0.08) { const rare = GLAZES.filter(x => x.rare); g = rare[Math.floor(Math.random() * rare.length)]; youhen = true }
   $('vFire').hidden = true
   updateGeometry(0); applyGlaze(g)
   $('kiln').classList.add('on'); Snd.play('fire', { vol: 0.9, jitter: 0, room: 0.2 }); Snd.duck(0.3, 3)
   setTimeout(() => { $('kiln').classList.remove('on') }, 2000)
   setTimeout(() => {
     const f = $('flash'); f.style.visibility = 'visible'; f.style.transition = 'none'; f.style.opacity = 0.9; requestAnimationFrame(() => { f.style.transition = 'opacity 1.1s'; f.style.opacity = 0 }); setTimeout(() => { f.style.visibility = 'hidden' }, 1300)
-    reveal(g, youhen); firing = false
+    reveal(g); firing = false
   }, 2700)
 }
-function reveal(g, youhen) {
+function reveal(g) {
   state = 'res'; omega = 0.3
   const k = kindOf(piece.id)
-  const newKind = !dex.k[piece.id], newGlaze = !dex.g[g.id]
-  piece.glaze = g; piece.youhen = youhen; piece.name = ''
-  // 図鑑に残す（同じ種類は出来の良い方）
-  const old = dex.k[piece.id], prof = sampleProfile(clay)
-  dex.g[g.id] = (dex.g[g.id] || 0) + 1; dex.plays = (dex.plays || 0) + 1
-  piece.saved = false
-  if (!old || piece.q >= old.q) { dex.k[piece.id] = { name: '', g: g.id, q: piece.q, rank: piece.rank, prof, n: ((old && old.n) || 0) + 1 }; piece.saved = true }
-  else old.n = (old.n || 0) + 1
-  store.set('pot_dex_v1', dex)
-  piece.newKind = newKind; piece.newGlaze = newGlaze
+  piece.glaze = g; piece.name = ''
+  // 作品棚に置く（新しい順・多すぎたら古い方から下げる）
+  piece.entry = { k: piece.id, g: g.id, rank: piece.rank, prof: sampleProfile(clay), name: '', t: Date.now() }
+  shelf.unshift(piece.entry); if (shelf.length > SHELF_MAX) shelf.length = SHELF_MAX
+  store.set('pot_shelf_v1', shelf)
+  if (rec && rec.state === 'paused') try { rec.resume() } catch (e) {}
   renderResult()
   show('vRes'); tweenCam(resCam(), 1.1)
   $('inName').value = ''
-  Snd.play('jingle', { vol: 0.6, jitter: 0 }); if (piece.rank >= 2 || k.r >= 3 || youhen) setTimeout(() => Snd.play('ding', { vol: 0.7, rate: 1.2, jitter: 0 }), 500)
+  Snd.play('jingle', { vol: 0.6, jitter: 0 }); if (piece.rank >= 2 || k.r >= 3) setTimeout(() => Snd.play('ding', { vol: 0.7, rate: 1.2, jitter: 0 }), 500)
   recEndAt = performance.now() + 3200
-  updateDexN()
+  updateShelfN()
 }
 function renderResult() {
   const k = kindOf(piece.id), g = piece.glaze, T = L()
@@ -347,15 +346,14 @@ function renderResult() {
   $('rLine').textContent = kline(k)
   const meta = $('rMeta'); meta.innerHTML = ''
   const add = (t, c) => { const s = document.createElement('span'); s.textContent = t; if (c) s.className = c; meta.appendChild(s) }
-  if (piece.newKind) add(T.fresh, 'nw')
-  add(gname(g), 'gl'); if (piece.youhen) add(T.youhen, 'hen')
+  add(gname(g), 'gl')
   for (const t of piece.traits.slice(0, 2)) add(T.traits[t])
   meta.appendChild(dexBtn)
   const kl = kname(k).length; $('rKind').style.fontSize = kl > 6 ? '22px' : kl > 4 ? '27px' : ''
   $('inName').placeholder = T.nameHolder
 }
 
-// 図鑑用の断面（28点）
+// 作品棚用の断面（28点）
 function sampleProfile(c) {
   const n = 28, o = { h: +c.H.toFixed(2), f: +(c.open ? c.f : 1).toFixed(3), r: [], i: [] }
   for (let q = 0; q < n; q++) { const i = Math.round(q * (N - 1) / (n - 1)); o.r.push(+c.R[i].toFixed(2)); o.i.push(c.open && i / (N - 1) > c.f ? +c.Ri[i].toFixed(2) : 0) }
@@ -388,8 +386,9 @@ function frame(now) {
   const sp = state === 'play' && !over ? speed : state === 'title' ? 0 : speed
   if (dt > 0) {
     if (state === 'play' && !over) {
-      timeLeft -= dt
-      if (timeLeft <= 0) { timeLeft = 0; endPlay() }
+      playT += dt
+      // 動画は長くなりすぎないよう途中で止め、焼き上がりから再開する
+      if (rec && playT > REC_MAX && rec.state === 'recording') try { rec.pause() } catch (e) {}
       omega += (SPEED[speed].omega - omega) * Math.min(1, dt * 4)
       if (touching && fin) {
         const from = last || fin, dist = Math.hypot(fin.fx - from.fx, fin.fy - from.fy), n = Math.max(1, Math.min(6, Math.ceil(dist / 0.07)))
@@ -409,10 +408,7 @@ function frame(now) {
         potMesh.rotation.y = glaze ? -spinAmt * Math.PI * 2 : 0
     updateGeometry(glaze ? 0 : spinAmt)
   }
-  // 時計
   if (state === 'play') {
-    const n = Math.ceil(timeLeft); const el = $('clockN'); if (el.textContent !== String(n)) { el.textContent = n; el.classList.toggle('low', n <= 10) }
-    $('clockBar').firstElementChild.style.transform = `scaleX(${timeLeft / TIME})`
     if (hintT > 0) { hintT -= dt; if (hintT <= 0) hintOff() }
   }
   renderer.render(scene, camera)
@@ -449,7 +445,6 @@ function recFrame(now) {
   g.fillStyle = grd; g.fillRect(0, ch - 150, cw, 150)
   g.fillStyle = '#f6e9d0'; g.textAlign = 'center'; g.font = '900 34px "Hiragino Mincho ProN","Yu Mincho",serif'; g.fillText(lang === 'ja' ? 'ろくろ工房' : 'Wheel Studio', cw / 2, ch - 62)
   g.font = '600 20px system-ui,sans-serif'; g.fillStyle = '#ecc98f'; g.fillText(window.TAG + '  tom3games.com', cw / 2, ch - 28)
-  if (state === 'play') { g.font = '900 54px "Hiragino Mincho ProN",serif'; g.textAlign = 'left'; g.fillStyle = '#f6e9d0'; g.fillText(String(Math.ceil(timeLeft)), 26, 78) }
   if (state === 'res' && piece) {
     const k = kindOf(piece.id); g.textAlign = 'center'; g.font = '900 64px "Hiragino Mincho ProN","Yu Mincho",serif'; g.fillStyle = '#fff3d8'; g.strokeStyle = 'rgba(30,15,5,.7)'; g.lineWidth = 8; g.lineJoin = 'round'
     g.strokeText(kname(k), cw / 2, 130); g.fillText(kname(k), cw / 2, 130)
@@ -458,33 +453,22 @@ function recFrame(now) {
   if (recEndAt && now > recEndAt && !recStop) { recStop = true; try { rec.stop() } catch (e) {} }
 }
 
-// ---------------- 図鑑 ----------------
-function updateDexN() {
-  const n = Object.keys(dex.k).length
-  $('bDexN').textContent = n + '/' + KINDS.length; $('dexN').textContent = n + '/' + KINDS.length + '  ' + Object.keys(dex.g).length + '/' + GLAZES.length
-  $('bDex2N').textContent = n + '/' + KINDS.length
+// ---------------- 作品棚 ----------------
+function updateShelfN() {
+  const n = String(shelf.length)
+  $('bDexN').textContent = n; $('dexN').textContent = n; $('bDex2N').textContent = n
 }
-let dexTab = 'k', dexBack = 'title'
-function renderDex() {
+function renderShelf() {
   const pg = $('dexPage'); pg.innerHTML = ''
-  $('tabK').className = dexTab === 'k' ? 'on' : ''; $('tabG').className = dexTab === 'g' ? 'on' : ''
-  if (dexTab === 'k') {
-    for (const k of KINDS) {
-      const e = dex.k[k.id], d = document.createElement('div'); d.className = 'dc' + (e ? '' : ' no')
-      if (e) { const g = GLAZES.find(x => x.id === e.g) || GLAZES[0]; d.innerHTML = potSVG(e.prof, g) + `<em>${kname(k)}</em>` + (e.name ? `<small>${esc(e.name)}</small>` : '') }
-      else d.innerHTML = `<svg viewBox="0 0 64 64"><path d="M32 14c-8 0-12 7-12 14 0 5 3 7 3 12 0 4-3 7-3 10h24c0-3-3-6-3-10 0-5 3-7 3-12 0-7-4-14-12-14z" fill="rgba(255,236,206,.12)"/></svg><em>？</em>`
-      pg.appendChild(d)
-    }
-  } else {
-    for (const g of GLAZES) {
-      const n = dex.g[g.id], d = document.createElement('div'); d.className = 'dc' + (n ? '' : ' no')
-      d.innerHTML = n ? `<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="24" fill="url(#gg${g.id})"/><defs><radialGradient id="gg${g.id}" cx=".35" cy=".28" r=".8"><stop offset="0" stop-color="${g.a}"/><stop offset="1" stop-color="${g.b}"/></radialGradient></defs></svg><em>${gname(g)}</em><small>x${n}</small>` : `<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="24" fill="rgba(255,236,206,.12)"/></svg><em>？</em>`
-      pg.appendChild(d)
-    }
+  if (!shelf.length) { const d = document.createElement('p'); d.className = 'dexEmpty'; d.textContent = L().shelfEmpty; pg.appendChild(d); return }
+  for (const e of shelf) {
+    const k = kindOf(e.k), g = GLAZES.find(x => x.id === e.g) || GLAZES[0], d = document.createElement('div'); d.className = 'dc'
+    d.innerHTML = potSVG(e.prof, g) + `<em>${esc(e.name || kname(k))}</em><small>${e.name ? esc(kname(k)) + ' / ' : ''}${esc(gname(g))}</small>`
+    pg.appendChild(d)
   }
 }
 const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
-function openDex(from) { dexBack = from; $('vDex').hidden = false; $('dexT').textContent = L().dexT; $('tabK').textContent = L().dexKinds; $('tabG').textContent = L().dexGlaze; $('bDexClose').textContent = L().back; renderDex(); updateDexN() }
+function openShelf() { $('vDex').hidden = false; $('dexT').textContent = L().dexT; $('bDexClose').textContent = L().back; renderShelf(); updateShelfN() }
 
 // ---------------- 共有 ----------------
 let card = null, cardKey = ''
@@ -514,7 +498,7 @@ async function makeCard() {
   while (g.measureText(nm).width > Wc - 200 && fs > 48) { fs -= 6; g.font = `900 ${fs}px "Hiragino Mincho ProN","Yu Mincho",serif` }
   g.fillText(nm, Wc / 2, 1130)
   g.font = '600 44px "Hiragino Mincho ProN","Yu Mincho",serif'; g.fillStyle = '#4a3a2c'
-  g.fillText(`${kname(k)}  /  ${gname(piece.glaze)}${piece.youhen ? '  (' + L().youhen + ')' : ''}`, Wc / 2, 1200)
+  g.fillText(`${kname(k)}  /  ${gname(piece.glaze)}`, Wc / 2, 1200)
   g.fillStyle = '#b13b27'; g.fillRect(Wc - 190, 70, 96, 96); g.fillStyle = '#fbeedd'; const rk = L().rank[piece.rank].slice(0, 6); g.font = `900 ${rk.length > 1 ? Math.max(26, Math.floor(88 / rk.length * (rk.length > 3 ? 1.35 : 1))) : 52}px "Hiragino Mincho ProN","Yu Mincho",serif`; g.fillText(rk, Wc - 142, 138)
   g.fillStyle = '#263d63'; g.font = '700 38px system-ui,sans-serif'; g.fillText(window.TAG, Wc / 2, 1282)
   g.font = '500 28px system-ui,sans-serif'; g.fillStyle = '#6a5a48'; g.textAlign = 'right'; g.fillText('tom3games.com', Wc - 70, 1318)
@@ -549,10 +533,10 @@ function applyLang() {
   $('howT').textContent = T.howT; $('howNote').textContent = T.howNote; $('bHowClose').textContent = T.back
   $('howList').innerHTML = [1, 2, 3, 4].map(i => `<li><b>${T['how' + i]}</b><span>${T['how' + i + 's']}</span></li>`).join('')
   $('howCredit').textContent = 'Audio: Kenney / rubberduck / pickentcode (CC0), "WWS Fireoftheforge" Work With Sounds / La Fonderie (CC BY 4.0)'
-  document.title = lang === 'ja' ? 'ろくろ工房｜陶芸ゲーム｜60秒で器を作る' : 'Wheel Studio | 60-second pottery game'
+  document.title = lang === 'ja' ? 'ろくろ工房｜陶芸ゲーム｜好きな器を自由に作る' : 'Wheel Studio | Free pottery wheel game'
   $('inName').placeholder = T.nameHolder; $('hint').textContent = T.hint
   if (piece && state === 'res') renderResult()
-  setSndIcon(); updateDexN()
+  setSndIcon(); updateShelfN()
 }
 const SND_ON = '<svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.8v12.4L7.5 14.5H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M17.8 6.6a7.6 7.6 0 0 1 0 10.8"/></svg>'
 const SND_OFF = '<svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.8v12.4L7.5 14.5H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>'
@@ -563,11 +547,9 @@ $('bStart').onclick = () => startPlay()
 $('bAgain').onclick = () => { $('shareSheet').hidden = true; startPlay() }
 $('bHow').onclick = () => { $('vHow').hidden = false }
 $('bHowClose').onclick = () => { $('vHow').hidden = true }
-$('bDex').onclick = () => openDex('title')
-$('bDex2').onclick = () => openDex('res')
+$('bDex').onclick = () => openShelf()
+$('bDex2').onclick = () => openShelf()
 $('bDexClose').onclick = () => { $('vDex').hidden = true }
-$('tabK').onclick = () => { dexTab = 'k'; renderDex() }
-$('tabG').onclick = () => { dexTab = 'g'; renderDex() }
 $('bLang').onclick = () => { lang = lang === 'ja' ? 'en' : 'ja'; store.set('pot_lang', lang); applyLang() }
 for (const id of ['bSnd', 'bSnd2']) $(id).onclick = () => { muted = !muted; Snd.init(); Snd.setMute(muted); store.set('pot_mute', muted); setSndIcon() }
 $('bSpeed').onclick = () => { Snd.init(); setSpeed((speed + 1) % 3) }
@@ -576,7 +558,7 @@ $('bDice').onclick = () => {
   const T = L(), k = kindOf(piece.id), pre = T.names[Math.floor(Math.random() * T.names.length)]
   $('inName').value = (pre + kname(k)).slice(0, 12); onName()
 }
-function onName() { if (piece && piece.saved && dex.k[piece.id]) { dex.k[piece.id].name = $('inName').value.trim().slice(0, 12); store.set('pot_dex_v1', dex) } card = null }
+function onName() { if (piece && piece.entry) { piece.entry.name = $('inName').value.trim().slice(0, 12); store.set('pot_shelf_v1', shelf) } card = null }
 $('inName').oninput = onName
 $('inName').onkeydown = e => { if (e.key === 'Enter') $('inName').blur() }
 $('bPost').onclick = openShare
@@ -605,8 +587,8 @@ document.addEventListener('visibilitychange', () => { prevT = performance.now() 
 // 最初のタップで音を起こす
 addEventListener('pointerdown', () => { Snd.init(); if (state === 'title' && !Snd.loops.bgm) Snd.loop('bgm', 'snd/bgm.mp3', 0.2, 1.2) }, { once: false, capture: true })
 window.pot = {
-  get state() { return state }, get clay() { return clay }, get piece() { return piece }, get speed() { return speed }, get over() { return over }, get timeLeft() { return timeLeft },
-  dbg, toScreen, canvas, get dex() { return dex }, THREE, scene, camera, renderer, KINDS, GLAZES,
-  cam, showGlaze(id) { updateGeometry(0); applyGlaze(GLAZES.find(g => g.id === id)) }, setTime(t) { timeLeft = t }, setClay(c) { clay = c; updateGeometry(0) }, startPlay, endPlay, chooseGlaze, setSpeed, get recBlob() { return recBlob }, get hasRec() { return !!rec }, makeCard, nameOf,
+  get state() { return state }, get clay() { return clay }, get piece() { return piece }, get speed() { return speed }, get over() { return over }, get playT() { return playT }, set playT(v) { playT = v }, get recState() { return rec ? rec.state : '' },
+  dbg, toScreen, canvas, get shelf() { return shelf }, THREE, scene, camera, renderer, KINDS, GLAZES,
+  cam, showGlaze(id) { updateGeometry(0); applyGlaze(GLAZES.find(g => g.id === id)) }, setClay(c) { clay = c; updateGeometry(0) }, startPlay, endPlay, chooseGlaze, setSpeed, get recBlob() { return recBlob }, get hasRec() { return !!rec }, makeCard, nameOf,
 }
 boot()

@@ -86,11 +86,10 @@ await t('何もしないで「できた」: 粘土のまま・最低の判定', 
   const r = await p.evaluate(() => ({ id: pot.piece.id, rank: pot.piece.rank }))
   expect(r.id === 'nendo' && r.rank === 0, JSON.stringify(r)); return r
 })
-await t('もう一回で遊び直せる・時間制限で終わる', async () => {
+await t('もう一回で遊び直せる・できたで窯へ', async () => {
   await p.click('#bAgain'); await waitState(p, 'play')
-  await p.evaluate(() => pot.setTime(0.2)); await waitState(p, 'fire'); return true
+  await p.click('#bDone'); await waitState(p, 'fire'); return true
 })
-await t('釉薬は3つから選べる', async () => { const n = await p.locator('.gz').count(); expect(n === 3, n) })
 await p.click('.gz'); await waitState(p, 'res')
 // ---- 速さの違い（同じ指の動きで形の変わり方が違う）----
 const mids = []
@@ -99,20 +98,20 @@ for (const sp of [0, 1, 2]) {
   while (await p.evaluate(() => pot.speed) !== sp) await p.click('#bSpeed')
   await drag(p, [[1.6, 0.8], [0.4, 0.8]], 24)
   mids.push(await p.evaluate(() => { const c = pot.clay; return +c.R[27].toFixed(3) }))
-  await p.evaluate(() => pot.setTime(0.1)); await waitState(p, 'fire'); await p.click('.gz'); await waitState(p, 'res')
+  await p.evaluate(() => pot.endPlay()); await waitState(p, 'fire'); await p.click('.gz'); await waitState(p, 'res')
 }
 await t('回る速さで形の変わり方が変わる（速いほど細くなる）', async () => { expect(mids[0] > mids[1] && mids[1] > mids[2], JSON.stringify(mids)); return mids })
-// ---- 器を作って結果・名前・図鑑・共有 ----
+// ---- 器を作って結果・名前・作品棚・共有 ----
 await p.click('#bAgain'); await waitState(p, 'play'); await vase(p)
 const hasOpen = await p.evaluate(() => pot.clay.open && pot.clay.f < 0.8)
 await t('穴をあけられる（上の真ん中から下へなぞる）', async () => { expect(hasOpen, 'not open') })
 await toResult(p)
-await t('器の判定が出る・図鑑に入る', async () => {
-  const r = await p.evaluate(() => ({ id: pot.piece.id, vessel: pot.piece.m.vessel, dex: Object.keys(pot.dex.k).length, kind: document.getElementById('rKind').textContent }))
-  expect(r.vessel && r.kind && r.dex >= 2, JSON.stringify(r)); return r
+await t('器の判定が出る・作品棚に入る（作った数だけ）', async () => {
+  const r = await p.evaluate(() => ({ id: pot.piece.id, vessel: pot.piece.m.vessel, shelf: pot.shelf.length, top: pot.shelf[0].k, kind: document.getElementById('rKind').textContent }))
+  expect(r.vessel && r.kind && r.shelf >= 4 && r.top === r.id, JSON.stringify(r)); return r
 })
-await t('名前をつけられて図鑑に残る・おまかせ', async () => {
-  await p.fill('#inName', '夕焼けの壺'); const a = await p.evaluate(() => pot.dex.k[pot.piece.id].name)
+await t('名前をつけられて作品棚に残る・おまかせ', async () => {
+  await p.fill('#inName', '夕焼けの壺'); const a = await p.evaluate(() => pot.shelf[0].name)
   await p.click('#bDice'); const b = await p.inputValue('#inName')
   expect(a === '夕焼けの壺' && b.length > 0 && b !== '夕焼けの壺', a + '|' + b); return b
 })
@@ -137,9 +136,22 @@ await t('Xの共有文の最後にゲームのハッシュタグ', async () => {
   const txt = await p.evaluate(() => { let u = null; const o = window.open; window.open = (x) => { u = x }; return new Promise(async ok => { const c = await pot.makeCard(); document.getElementById('bPost').click(); setTimeout(() => { document.getElementById('bShX').click(); setTimeout(() => { window.open = o; ok(u) }, 1200) }, 300) }) })
   expect(txt && decodeURIComponent(txt).includes('#陶芸ろくろ遊戯\n') === false && decodeURIComponent(txt).split('&url=')[0].endsWith('#陶芸ろくろ遊戯'), txt); await p.evaluate(() => document.getElementById('shareSheet').hidden = true)
 })
-await t('図鑑が開く', async () => { await p.click('#bDex2'); const n = await p.locator('.dc').count(); expect(n === 43, n); await p.screenshot({ path: ROOT + '/shots/v-dex.png' }); await p.click('#bDexClose') })
+await t('作品棚が開く・作った物だけ並ぶ', async () => { await p.click('#bDex2'); const n = await p.locator('.dc').count(), m = await p.evaluate(() => pot.shelf.length); expect(n === m && n >= 4, n + '/' + m); await p.screenshot({ path: ROOT + '/shots/v-dex.png' }); await p.click('#bDexClose') })
+await t('時間制限がない（70秒たっても終わらない）', async () => {
+  await p.click('#bAgain'); await waitState(p, 'play')
+  await p.waitForTimeout(1500); await p.evaluate(() => { pot.playT = 69 }); await p.waitForTimeout(2500)
+  const r = await p.evaluate(() => ({ st: pot.state, t: Math.round(pot.playT), clock: !!document.getElementById('clockN'), rec: pot.recState })); await p.evaluate(() => { pot.playT = 80 }); await p.waitForTimeout(300)
+  r.rec2 = await p.evaluate(() => pot.recState)
+  expect(r.st === 'play' && r.t >= 70 && !r.clock && (r.rec === '' || (r.rec === 'recording' && r.rec2 === 'paused')), JSON.stringify(r)); return r
+})
+await t('釉薬は13色ぜんぶ選べて、選んだ色で焼ける', async () => {
+  await p.click('#bDone'); await waitState(p, 'fire')
+  const n = await p.locator('.gz').count(); await p.screenshot({ path: ROOT + '/shots/v-fire-all.png' })
+  await p.click('.gz[data-g="kin"]'); await waitState(p, 'res')
+  const g = await p.evaluate(() => pot.piece.glaze.id), rs = await p.evaluate(() => pot.recState); expect(n === 13 && g === 'kin' && rs !== 'paused', n + ' ' + g + ' ' + rs); return g + ' ' + rs
+})
 await t('英語に切り替わる', async () => {
-  await p.evaluate(() => document.getElementById('bLang') && 0); await p.click('#bAgain'); await waitState(p, 'play'); await p.evaluate(() => pot.setTime(0.1)); await waitState(p, 'fire')
+  await p.evaluate(() => document.getElementById('bLang') && 0); await p.click('#bAgain'); await waitState(p, 'play'); await p.evaluate(() => pot.endPlay()); await waitState(p, 'fire')
   await p.evaluate(() => 0); const ja = await p.textContent('#fT'); expect(/釉薬/.test(ja), ja); return ja
 })
 await p.close()
