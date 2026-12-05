@@ -314,11 +314,11 @@ function chooseGlaze(g) {
   $('vFire').hidden = true
   updateGeometry(0); applyGlaze(g)
   $('kiln').classList.add('on'); Snd.play('fire', { vol: 0.9, jitter: 0, room: 0.2 }); Snd.duck(0.3, 3)
+  setTimeout(() => { $('kiln').classList.remove('on') }, 2000)
   setTimeout(() => {
-    $('kiln').classList.remove('on')
     const f = $('flash'); f.style.visibility = 'visible'; f.style.transition = 'none'; f.style.opacity = 0.9; requestAnimationFrame(() => { f.style.transition = 'opacity 1.1s'; f.style.opacity = 0 }); setTimeout(() => { f.style.visibility = 'hidden' }, 1300)
     reveal(g, youhen); firing = false
-  }, 2600)
+  }, 2700)
 }
 function reveal(g, youhen) {
   state = 'res'; omega = 0.3
