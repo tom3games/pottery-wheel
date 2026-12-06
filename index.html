@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>ろくろ工房｜陶芸ゲーム｜好きな器を自由に作る</title>
-<meta name="description" content="回るろくろの粘土を指でなぞって、好きな器を自由に作る無料の陶芸ゲーム。壺か湯のみか謎の物体か、できあがりは形で決まる。6色の釉薬から選んで窯で焼き、名前をつけて作品棚に並べ、共有できる。">
+<title>ドキドキ陶芸体験｜陶芸ゲーム｜好きな器を自由に作る</title>
+<meta name="description" content="回るろくろの粘土を指でなぞって、好きな器を自由に作る無料の陶芸ゲーム。触れば凹み、雑だとゆがみ、細くするとちぎれる。6色の釉薬から選んで窯で焼き、名前をつけて作品棚に並べ、共有できる。">
 <meta property="og:type" content="website">
-<meta property="og:title" content="ろくろ工房｜好きな器を自由に作る陶芸ゲーム">
-<meta property="og:description" content="回るろくろの粘土を指でなぞって器を作る。壺か湯のみか謎の物体か、形で決まる。釉薬を選んで窯で焼き、名前をつけて共有。">
+<meta property="og:title" content="ドキドキ陶芸体験｜好きな器を自由に作る陶芸ゲーム">
+<meta property="og:description" content="回るろくろの粘土を指でなぞって器を作る。ゆがんでもちぎれても作品。釉薬を選んで窯で焼き、名前をつけて共有。">
 <meta property="og:image" content="https://tom3games.github.io/pottery-wheel/og.png">
 <meta property="og:url" content="https://tom3games.com/play/pottery-wheel/">
 <meta name="twitter:card" content="summary_large_image">
@@ -46,7 +46,7 @@ input{-webkit-user-select:text;user-select:text}
 #vTitle .top{position:absolute;top:calc(env(safe-area-inset-top) + 10px);right:12px;display:flex;gap:8px}
 #vTitle .top #bLang{width:auto;min-width:44px;padding:0 12px;font-size:13px;color:#f3e4c8;letter-spacing:.05em;font-family:system-ui,sans-serif}
 #ttl{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 11svh);text-align:center;pointer-events:none;color:#f6e9d0}
-#ttl h1{margin:0;font-size:clamp(40px,12.5vw,56px);line-height:1;letter-spacing:.14em;text-indent:.14em;font-weight:900;text-shadow:0 2px 0 rgba(30,15,5,.55),0 8px 24px rgba(0,0,0,.45)}
+#ttl h1{margin:0;font-size:clamp(30px,9.6vw,46px);line-height:1;letter-spacing:.08em;text-indent:.08em;white-space:nowrap;font-weight:900;text-shadow:0 2px 0 rgba(30,15,5,.55),0 8px 24px rgba(0,0,0,.45)}
 #ttl p{margin:12px 0 0;font-size:15px;letter-spacing:.35em;text-indent:.35em;color:#ecc98f;text-shadow:0 1px 6px rgba(0,0,0,.6)}
 #ttl .kana{display:block;margin-top:6px;font-size:11px;letter-spacing:.5em;text-indent:.5em;opacity:.7}
 .bottomcol{position:absolute;left:0;right:0;bottom:calc(var(--bot) + 18px);display:flex;flex-direction:column;align-items:center;gap:12px;pointer-events:none}
@@ -87,10 +87,10 @@ input{-webkit-user-select:text;user-select:text}
 #panel{position:absolute;left:0;right:0;bottom:0;padding:18px 18px calc(var(--bot) + 16px);background:linear-gradient(180deg,rgba(239,229,208,0) 0,rgba(239,229,208,.97) 22px,var(--paper) 100%);display:flex;flex-direction:column;align-items:center;gap:8px}
 #panel:before{content:"";position:absolute;inset:22px 0 0;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2'/><feColorMatrix values='0 0 0 0 .4 0 0 0 0 .3 0 0 0 0 .2 0 0 0 .09 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>");pointer-events:none}
 #rKindRow{display:flex;align-items:center;gap:12px;position:relative}
-#rKind{font-size:34px;font-weight:900;letter-spacing:.12em;line-height:1.1}
+#rKind{font-size:34px;font-weight:900;letter-spacing:.12em;line-height:1.1}#rKind.blank{opacity:.45}#rKind{white-space:nowrap;max-width:calc(100vw - 100px);overflow:hidden;text-overflow:ellipsis}
 #rSeal{width:44px;height:44px;border-radius:6px;background:var(--seal);color:#fbeedd;font-size:19px;font-weight:900;display:flex;align-items:center;justify-content:center;letter-spacing:0;line-height:1;transform:rotate(-6deg);box-shadow:inset 0 0 0 2px rgba(255,220,200,.5);flex:none;text-align:center}
 #rSeal.mei{font-size:15px;writing-mode:vertical-rl}
-#rLine{margin:0;font-size:14px;line-height:1.55;text-align:center;letter-spacing:.06em;position:relative}
+#rLine:empty{display:none}#rLine{margin:0;font-size:14px;line-height:1.55;text-align:center;letter-spacing:.06em;position:relative}
 #rMeta{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;position:relative}
 #rMeta span{font-size:12px;padding:2px 10px;border-radius:10px;background:var(--indigo);color:#f2ead8;letter-spacing:.1em;font-family:system-ui,"Hiragino Sans",sans-serif}
 #rMeta span.gl{background:none;color:var(--indigo);box-shadow:inset 0 0 0 1.5px var(--indigo);font-weight:600}
@@ -232,8 +232,8 @@ input{-webkit-user-select:text;user-select:text}
 })();
 </script>
 <script src="support.js?v=1" data-ja="お茶" data-en="a cup of tea" data-ko="차"></script>
-<script src="data.js?v=3"></script>
+<script src="data.js?v=4"></script>
 <script src="sfx.js?v=2"></script>
-<script type="module" src="game.js?v=13"></script>
+<script type="module" src="game.js?v=15"></script>
 </body>
 </html>

@@ -18,7 +18,7 @@ const ARR = ['R', 'Ri', 'e2', 'e3', 'ox', 'oz', 'rib']
 const rnd = (a, b) => a + Math.random() * (b - a)
 
 export function newClay(lumpy = true) {
-  const c = { f: 1, open: false, H: H0, v0: 0, moved: 0, lean: 0, la: rnd(0, 6.28), p2: rnd(0, 6.28), p3: rnd(0, 6.28), tw: rnd(-0.05, 0.05), slump: 0, broke: 0, mAtBreak: 0, neckT: 0, brkCool: 0, jd: rnd(0, 6.28), rp: 0, ev: [] }
+  const c = { f: 1, open: false, H: H0, v0: 0, moved: 0, lean: 0, la: rnd(0, 6.28), p2: rnd(0, 6.28), p3: rnd(0, 6.28), tw: rnd(-0.05, 0.05), slump: 0, broke: 0, mAtBreak: 0, neckT: 0, brkCool: 0, jd: rnd(0, 6.28), rp: 0, ev: [], dents: [] }
   for (const k of ARR) c[k] = new Float32Array(N)
   c.R.fill(R0)
   if (lumpy) {
@@ -34,7 +34,7 @@ export function newClay(lumpy = true) {
   c.v0 = areaSum(c)
   return c
 }
-export function copyClay(c) { const o = { ...c, ev: [] }; for (const k of ARR) o[k] = Float32Array.from(c[k]); return o }
+export function copyClay(c) { const o = { ...c, ev: [], dents: (c.dents || []).map(d => ({ ...d })) }; for (const k of ARR) o[k] = Float32Array.from(c[k]); return o }
 const cav = (c, i) => c.open && T(i) > c.f
 function areaSum(c) {
   let s = 0
@@ -95,6 +95,7 @@ export function apply(c, mode, fx, fy, dt, sp, jerk = 0) {
     const cen = w * k * (jerk < 1.6 ? 0.8 : 0.15)
     c.e2[i] *= 1 - cen; c.e3[i] *= 1 - cen; c.ox[i] *= 1 - cen; c.oz[i] *= 1 - cen
     c.lean *= 1 - cen * 0.04
+    if (c.dents.length) for (const t of c.dents) if (Math.abs(t.i - i) < 1.5) t.d *= 1 - w * k * 0.5
     if (jerk > 2.4) {
       const g = w * k * Math.min(1, (jerk - 2.4) / 5) * 0.09 * S.wob
       c.e2[i] = Math.min(0.4, c.e2[i] + g); c.e3[i] = Math.min(0.32, c.e3[i] + g * 0.7)
@@ -104,6 +105,28 @@ export function apply(c, mode, fx, fy, dt, sp, jerk = 0) {
     // 落ち着いた指なら薄く、雑な指ほど深く残る
     if (mode === 'push') { const lim = 0.012 + 0.02 * Math.min(1, jerk / 6); c.rib[i] = clamp(c.rib[i] + w * k * 0.008 * (1 + Math.min(3, jerk / 2)) * Math.sin(i * 1.9 + c.rp), -lim, lim) }
   }
+}
+
+// タップした所の小さなへこみ（2026-12-06 本人「タップしただけでも反応して。その場にちょっとへこみ」）
+// i=段（小数）、a=器の上での角度、d=深さ。指でなぞった段では薄れていく
+export const DENT_MAX = 40
+export function addDent(c, i, a, d = 0.07) {
+  if (!c.dents) c.dents = []
+  const ii = clamp(Math.round(i), 0, N - 1), wall = cav(c, ii) ? c.R[ii] - c.Ri[ii] : c.R[ii]
+  c.dents.push({ i, a, d: Math.min(d, wall * 0.55, c.R[ii] * 0.4) })
+  if (c.dents.length > DENT_MAX) c.dents.shift()
+  c.moved += 0.02
+}
+// 段 i・角度 a のへこみの深さの合計
+export function dentAt(c, i, a) {
+  let s = 0
+  for (const t of c.dents) {
+    const di = (i - t.i) / 1.7; if (di > 3 || di < -3) continue
+    let da = a - t.a; da = Math.atan2(Math.sin(da), Math.cos(da))
+    const w = da * c.R[i] / 0.17; if (w > 3 || w < -3) continue
+    s += t.d * Math.exp(-di * di - w * w)
+  }
+  return s
 }
 
 // 首の下が細すぎると、上がちぎれて落ちる。落ちた塊の形を返し、残りを伸ばし直す
@@ -121,6 +144,7 @@ function breakAt(c, i) {
   if (wasOpen && f < T(i) - 0.05) c.f = f / T(i); else { c.open = false; c.f = 1; c.Ri.fill(0) }
   // 残った量で背の高さを決め直す（H = H0 * v0 / 面積合計）
   c.H = nH; c.v0 = areaSum(c) * nH / H0
+  c.dents = []
   c.broke++; c.mAtBreak = c.moved; c.neckT = 0; c.brkCool = 1.2
   c.ev.push({ type: 'break', chunk, y0 })
 }

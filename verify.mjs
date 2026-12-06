@@ -1,6 +1,6 @@
 import './mute-auto.mjs'
 import { MUTE_LAUNCH, muteContext } from './mute.mjs'
-// ろくろ工房の検査。node verify.mjs
+// ドキドキ陶芸体験（pottery-wheel）の検査。node verify.mjs
 import { chromium, webkit } from 'playwright'
 import { spawn } from 'node:child_process'
 import { mkdirSync, readFileSync, readdirSync } from 'node:fs'
@@ -109,12 +109,25 @@ await t('穴をあけられる（上の真ん中から下へなぞる）', async
 await toResult(p)
 await t('器の判定が出る・作品棚に入る（作った数だけ）', async () => {
   const r = await p.evaluate(() => ({ id: pot.piece.id, vessel: pot.piece.m.vessel, shelf: pot.shelf.length, top: pot.shelf[0].k, kind: document.getElementById('rKind').textContent }))
-  expect(r.vessel && r.kind && r.shelf >= 4 && r.top === r.id, JSON.stringify(r)); return r
+  const kinds = await p.evaluate(() => pot.KINDS.map(k => k.ja))
+  // 形からつく種類名（ピサの斜塔など）は画面に出さない。名前が空なら「名もなき作品」
+  expect(r.vessel && r.kind === '名もなき作品' && !kinds.includes(r.kind) && r.shelf >= 4 && r.top === r.id, JSON.stringify(r)); return r
 })
 await t('名前をつけられて作品棚に残る・おまかせ', async () => {
   await p.fill('#inName', '夕焼けの壺'); const a = await p.evaluate(() => pot.shelf[0].name)
   await p.click('#bDice'); const b = await p.inputValue('#inName')
-  expect(a === '夕焼けの壺' && b.length > 0 && b !== '夕焼けの壺', a + '|' + b); return b
+  const shown = await p.textContent('#rKind'), kinds = await p.evaluate(() => pot.KINDS.map(k => k.ja))
+  expect(a === '夕焼けの壺' && b.length > 0 && b !== '夕焼けの壺' && shown === b && !kinds.some(k => b.includes(k)), a + '|' + b + '|' + shown); return b
+})
+await t('粘土をタップすると、その場にへこみができる（形は変わらない）', async () => {
+  await p.evaluate(() => pot.startPlay()); await waitState(p, 'play'); await page_wait(p, 600)
+  const H = await p.evaluate(() => pot.clay.H), q = await p.evaluate(([a, b]) => pot.toScreen(a, b), [0.3, H * 0.5])
+  const before = await p.evaluate(() => Array.from(pot.clay.R).reduce((a, b) => a + b, 0))
+  for (let k = 0; k < 3; k++) { await p.mouse.click(q.x, q.y); await page_wait(p, 200) }
+  await page_wait(p, 300); await p.screenshot({ path: ROOT + '/shots/v-dent.png' })
+  const r = await p.evaluate(() => ({ n: pot.clay.dents.length, d: +pot.clay.dents.reduce((a, t) => a + t.d, 0).toFixed(3), R: Array.from(pot.clay.R).reduce((a, b) => a + b, 0) }))
+  expect(r.n === 3 && r.d > 0.1 && Math.abs(r.R - before) < 0.5, JSON.stringify(r) + ' ' + before)
+  await toResult(p); p.errs.length = 0; return r
 })
 await t('名前入りの共有画像が作れる（1080x1350 PNG）', async () => {
   const r = await p.evaluate(async () => { const c = await pot.makeCard(); const im = new Image(); im.src = c.url; await im.decode(); return { w: im.naturalWidth, h: im.naturalHeight, size: c.blob.size, name: c.name } })

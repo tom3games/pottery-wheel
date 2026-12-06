@@ -4,7 +4,7 @@ window.TAG = '#陶芸ろくろ遊戯'
 window.SITE = 'https://tom3games.com/play/pottery-wheel/'
 window.TXT = {
   ja: {
-    title: 'ろくろ工房', sub: '好きな形を、好きな色で', start: 'はじめる', how: '遊び方', dex: '作品棚', again: 'もう一回',
+    title: 'ドキドキ陶芸体験', sub: '好きな形を、好きな色で', start: 'はじめる', how: '遊び方', dex: '作品棚', again: 'もう一回',
     hint: '指でなぞって形を整える',
     howT: '遊び方',
     how1: '外から押す', how1s: 'ふちを指で押すと細くなる。上へなぞると、背が伸びる',
@@ -18,8 +18,9 @@ window.TXT = {
     rank: ['並', '良', '秀', '名品'], rankL: ['ふつうの出来', 'なかなか良い', 'すばらしい', '名品'],
         traits: { thin: '薄づくり', thick: '厚づくり', tall: '背高', squat: 'ずんぐり', wide: '口広', warp: '少しゆがみ', broke: 'ちぎれ跡' },
     dexT: '作品棚', shelfEmpty: 'まだ作品がありません', back: 'もどる', shareText: n => `「${n}」を作りました`,
-    shareBody: (n, k, g) => `ろくろ工房で作った「${n}」（${k}・${g}）`,
+    shareBody: (n, k, g) => `ドキドキ陶芸体験で作った「${n}」（${k}・${g}）`,
     muteOn: '音を出す', muteOff: '音を消す', lang: 'EN', ready: 'じゅんび中', rotate: '回る速さ',
+    untitled: '名もなき作品', nouns: ['器', '焼き物', '一品', '作品', '逸品'],
     names: ['月夜の', '朝焼けの', 'うっかり', '名もなき', 'ほぼ国宝の', '三日目の', '雨上がりの', 'たぶん', 'おばあちゃんの', '午後の', '偶然の', '静かな'],
   },
   en: {
@@ -39,6 +40,7 @@ window.TXT = {
     dexT: 'Your shelf', shelfEmpty: 'Nothing here yet', back: 'Back', shareText: n => `I made "${n}"`,
     shareBody: (n, k, g) => `"${n}" (${k}, ${g}) made at Wheel Studio`,
     muteOn: 'Sound on', muteOff: 'Sound off', lang: '日本語', ready: 'Loading', rotate: 'Wheel speed',
+    untitled: 'Untitled', nouns: ['Pot', 'Piece', 'Vessel', 'Thing', 'Ware'],
     names: ['Moonlit ', 'Sunrise ', 'Oops ', 'Nameless ', 'Almost-national-treasure ', 'Day-three ', 'After-rain ', 'Probably a ', "Grandma's ", 'Afternoon ', 'Accidental ', 'Quiet '],
   },
 }
