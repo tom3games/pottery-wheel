@@ -10,24 +10,24 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 // ろくろの速さ（3段）。gain=指への追いつきの速さ、sig=指の効く段の幅、smooth=ならされる速さ、flare=薄い所が外へ逃げる速さ、omega=回る速さ（回/秒）
 // wob=速い手つきでゆがむ強さ
 export const SPEED = [
-  { gain: 0.55, sig: 1.2, smooth: 0.18, flare: 0, omega: 0.7, wob: 0.35 },
-  { gain: 1.1, sig: 2.0, smooth: 0.6, flare: 0.03, omega: 1.6, wob: 1 },
-  { gain: 2.4, sig: 3.2, smooth: 1.6, flare: 0.12, omega: 3.2, wob: 2.2 },
+  { gain: 0.55, sig: 1.2, smooth: 0.1, flare: 0, omega: 0.7, wob: 0.35 },
+  { gain: 1.1, sig: 2.0, smooth: 0.3, flare: 0.03, omega: 1.6, wob: 1 },
+  { gain: 2.4, sig: 3.2, smooth: 0.8, flare: 0.12, omega: 3.2, wob: 2.2 },
 ]
 const ARR = ['R', 'Ri', 'e2', 'e3', 'ox', 'oz', 'rib']
 const rnd = (a, b) => a + Math.random() * (b - a)
 
 export function newClay(lumpy = true) {
-  const c = { f: 1, open: false, H: H0, v0: 0, moved: 0, lean: 0, la: rnd(0, 6.28), p2: rnd(0, 6.28), p3: rnd(0, 6.28), tw: rnd(-0.05, 0.05), slump: 0, broke: 0, mAtBreak: 0, neckT: 0, brkCool: 0, jd: rnd(0, 6.28), rp: 0, ev: [], dents: [] }
+  const c = { f: 1, open: false, H: H0, v0: 0, moved: 0, lean: 0, la: rnd(0, 6.28), p2: rnd(0, 6.28), p3: rnd(0, 6.28), tw: rnd(-0.05, 0.05), rim: rnd(0.03, 0.06), pr: rnd(0, 6.28), slump: 0, broke: 0, mAtBreak: 0, neckT: 0, brkCool: 0, jd: rnd(0, 6.28), rp: 0, ev: [], dents: [] }
   for (const k of ARR) c[k] = new Float32Array(N)
   c.R.fill(R0)
   if (lumpy) {
     // ろくろに置いたばかりの塊: 少しいびつで、少し中心からずれている
-    const a = rnd(0, 6.28), d = rnd(0.03, 0.06), q = rnd(0, 6.28)
+    const a = rnd(0, 6.28), d = rnd(0.06, 0.11), q = rnd(0, 6.28)
     for (let i = 0; i < N; i++) {
       const t = T(i)
-      c.R[i] = R0 * (1 - 0.1 * t * t) + 0.025 * Math.sin(t * 7 + q)
-      c.e2[i] = 0.035 + 0.02 * Math.sin(t * 4 + q); c.e3[i] = 0.025
+      c.R[i] = R0 * (1 - 0.12 * t * t) + 0.045 * Math.sin(t * 7 + q) + 0.02 * Math.sin(t * 17 + q * 2)
+      c.e2[i] = 0.07 + 0.03 * Math.sin(t * 4 + q); c.e3[i] = 0.05 + 0.02 * Math.sin(t * 6 + q)
       c.ox[i] = Math.cos(a) * d * (0.4 + t); c.oz[i] = Math.sin(a) * d * (0.4 + t)
     }
   }
@@ -92,8 +92,18 @@ export function apply(c, mode, fx, fy, dt, sp, jerk = 0) {
     // 指が触れている段: 落ち着いた指は芯を出し、雑な指はゆがませる
     const touch = mode === 'push' ? d < c.R[i] + 0.15 : d > c.R[i] - 0.15
     if (!touch) continue
-    const cen = w * k * (jerk < 1.6 ? 0.8 : 0.15)
+    // 2026-12-06 難しく: 芯が出るのは指をほぼ止めて当てている時だけ。動かしている指は、遅くても少しずつゆがませる
+    const cen = w * k * (jerk < 0.8 ? 0.5 : jerk < 1.5 ? 0.12 : 0)
     c.e2[i] *= 1 - cen; c.e3[i] *= 1 - cen; c.ox[i] *= 1 - cen; c.oz[i] *= 1 - cen
+    if (jerk >= 0.8) {
+      const g0 = w * k * Math.min(1, jerk / 5) * 0.075 * S.wob
+      c.e2[i] = Math.min(0.4, c.e2[i] + g0 * (0.5 + Math.random())); c.e3[i] = Math.min(0.32, c.e3[i] + g0 * Math.random())
+      c.tw = clamp(c.tw + (Math.random() - 0.45) * 0.0006 * jerk * S.wob, -0.16, 0.16)   // 引き上げるとねじれる
+      if (T(i) > 0.8) c.rim = Math.min(0.35, c.rim + g0 * 0.8)   // 口の近くを触ると縁が波打つ
+    }
+    // 深く押し込みすぎると、えぐれて波打つ
+    const deep = mode === 'push' ? c.R[i] - d : d - c.R[i]
+    if (deep > 0.3) { const g = w * k * Math.min(1, (deep - 0.3) / 0.5) * 0.06 * S.wob; c.e3[i] = Math.min(0.32, c.e3[i] + g); c.ox[i] += Math.cos(c.jd) * g * 0.4; c.oz[i] += Math.sin(c.jd) * g * 0.4 }
     c.lean *= 1 - cen * 0.04
     if (c.dents.length) for (const t of c.dents) if (Math.abs(t.i - i) < 1.5) t.d *= 1 - w * k * 0.5
     if (jerk > 2.4) {
@@ -191,14 +201,16 @@ function instability(c, dt, sp) {
       if (!cav(c, i)) continue
       const w = c.R[i] - c.Ri[i]; ws += w; wn++; cr += c.R[i]
       // 薄い壁は速く回すと波打つ
-      if (w < 0.11 && T(i) > 0.35) { const g = dt * (0.11 - w) / 0.11 * [0, 0.15, 0.6][sp] * T(i); c.e2[i] = Math.min(0.4, c.e2[i] + g); c.e3[i] = Math.min(0.32, c.e3[i] + g * 0.6) }
+      // 薄い縁は、回しているとへろっと折れる
+      if (w < 0.1 && i >= N - 3 && Math.random() < dt * [0.1, 0.4, 0.9][sp] / 3) { addDent(c, i - 1, rnd(0, 6.28), 0.12); c.rim = Math.min(0.35, c.rim + 0.03); c.ev.push({ type: 'flop' }) }
+      if (w < 0.14 && T(i) > 0.3) { const g = dt * (0.14 - w) / 0.14 * [0.05, 0.3, 0.8][sp] * T(i); c.e2[i] = Math.min(0.4, c.e2[i] + g); c.e3[i] = Math.min(0.32, c.e3[i] + g * 0.6) }
     }
     if (wn > 4) {
       const wall = ws / wn, ctall = c.H / (2 * cr / wn)
       // 薄くてのっぽの器はへたる: 上が外へ垂れ、背が縮み、傾く
-      if (ctall > 1.5 && wall < 0.1) {
+      if (ctall > 1.3 && wall < 0.13) {
         const before = c.slump
-        const rate = dt * 0.4 * ((ctall - 1.5) + (0.1 - wall) * 12) * (0.5 + sp * 0.4)
+        const rate = dt * 0.4 * ((ctall - 1.3) + (0.13 - wall) * 12) * (0.5 + sp * 0.4)
         c.slump = Math.min(1.5, c.slump + rate)
         for (let i = 0; i < N; i++) {
           const t = T(i); if (t < 0.5) continue
@@ -212,7 +224,10 @@ function instability(c, dt, sp) {
     }
   }
   // のっぽすぎると傾き、傾き始めると自分の重さでさらに傾く
-  if (tall > 3.0) c.lean += dt * 0.05 * (tall - 3.0) * (0.5 + sp * 0.4)
+  if (tall > 2.4) c.lean += dt * 0.05 * (tall - 2.4) * (0.5 + sp * 0.4)
+  // 中心からずれた粘土は、回すほどずれが大きくなる（触って芯を出すまで）
+  const grow = 1 + dt * 0.05 * sp
+  for (let i = 0; i < N; i++) { const o = Math.hypot(c.ox[i], c.oz[i]); if (o < 0.3) { c.ox[i] *= grow; c.oz[i] *= grow } }
   if (c.lean > 0.04) c.lean += dt * c.lean * 0.25 * Math.max(0, tall - 1.2)
   c.lean = Math.min(0.42, c.lean)
   // 細い首: 上に重さが乗っていると、ちぎれる
@@ -387,7 +402,7 @@ export function classify(c) {
   } else if (c.broke && c.moved - c.mAtBreak < 0.25) id = 'oreta'   // ちぎれた直後のまま出したら、ぺしゃんこより「折れた柱」
   else if (id !== 'nendo' && id !== 'pesha' && id !== 'ufo') {
     if (funny.lean) id = 'shatou'
-    else if (m.lobe > 0.16) id = 'gunya'
+    else if (m.lobe > 0.2) id = 'gunya'
   }
   // 出来の良さ（なめらかさ・壁のそろい・薄さ）
   const smooth = clamp(1 - m.sd2 / 0.05, 0, 1)

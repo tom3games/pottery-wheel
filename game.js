@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.min.js'
-import { N, SPEED, newClay, apply, step, startMode, classify, KINDS, kindOf, H0, RMAX, offAt, addDent, dentAt } from './clay.js?v=5'
+import { N, SPEED, newClay, apply, step, startMode, classify, KINDS, kindOf, H0, RMAX, offAt, addDent, dentAt } from './clay.js?v=7'
 
 const $ = id => document.getElementById(id)
 const dexBtn = $('bDex2')
@@ -144,7 +144,9 @@ function updateGeometry() {
     for (let k = 0; k <= SEG; k++) {
       const a = (k / SEG) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), v = j * (SEG + 1) + k
       const rr = r * (1 + lob2[j] * Math.cos(2 * a + c.p2 + ph) + lob3[j] * Math.cos(3 * a + c.p3 + ph)) - (j < N && c.dents.length ? dentAt(c, i, a) : 0)
-      pos[v * 3] = rr * ca + offX[j]; pos[v * 3 + 1] = y; pos[v * 3 + 2] = rr * sa + offZ[j]
+      // 口の縁の波（上ほど大きい）
+      const tt = i / (N - 1), rw = tt > 0.7 ? c.rim * ((tt - 0.7) / 0.3) ** 2 * (Math.cos(2 * a + c.pr) * 0.6 + Math.cos(3 * a + c.pr * 1.7) * 0.4) * Math.min(1, H * 0.35) : 0
+      pos[v * 3] = rr * ca + offX[j]; pos[v * 3 + 1] = y + rw; pos[v * 3 + 2] = rr * sa + offZ[j]
       if (j >= N && r < 0.02) { uvs[v * 2] = pos[v * 3] * 0.4; uvs[v * 2 + 1] = pos[v * 3 + 2] * 0.4 } else { uvs[v * 2] = k / SEG; uvs[v * 2 + 1] = y * 0.5 }
       if (!glaze) { tmpC.copy(DRY).lerp(WET, w); col[v * 3] = tmpC.r; col[v * 3 + 1] = tmpC.g; col[v * 3 + 2] = tmpC.b }
     }
@@ -529,6 +531,7 @@ function frame(now) {
           dropChunk(ev); Snd.play('plop', { vol: 0.8, jitter: 0.06 }); touching = false; mode = null; tip.classList.remove('on')
           for (let q = 0; q < 10; q++) spawnMud(ev.chunk.off[0], ev.y0, Math.random() < 0.5 ? -1 : 1, 1, 1)
         } else if (ev.type === 'slump') Snd.play('slump', { vol: 0.7, rate: 0.85, jitter: 0.05 })
+        else if (ev.type === 'flop') Snd.play('sq', { vol: 0.35, rate: 0.8, jitter: 0.1 })
       }
       clay.ev.length = 0
     } else if (state === 'title' || over || state === 'fire' || state === 'res') { if (state === 'title') step(clay, dt, 1); clay.ev.length = 0 }   // できた後は形を止める（判定した形と焼く形をそろえる）
