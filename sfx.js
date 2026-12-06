@@ -65,7 +65,7 @@ const Snd = {
     s.buffer = buf; const j = o.jitter == null ? 0.05 : o.jitter; s.playbackRate.value = (o.rate || 1) * (1 + (Math.random() * 2 - 1) * j)
     g.gain.value = o.vol == null ? 1 : o.vol
     s.connect(g); const d = o.dest === 'muf' ? this.muf : this.sfxBus; g.connect(d); if (o.room) { const rg = c.createGain(); rg.gain.value = o.room; g.connect(rg); rg.connect(this.room) }
-    s.start(t, o.offset || 0); return s
+    s._g = g; s.start(t, o.offset || 0); return s
   },
   loop(slot, url, vol = 0.3, fade = 0.6) {
     const old = this.loops[slot]; this.loops[slot] = url ? { url, vol } : null

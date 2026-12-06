@@ -17,6 +17,7 @@ async function t(name, fn) {
   try { const r = await fn(); if (r === false) throw new Error('false'); pass++; results.push(`ok   ${name}${r && r !== true ? '  ' + JSON.stringify(r) : ''}`) }
   catch (e) { fail++; results.push(`FAIL ${name}  ${e.message.split('\n')[0]}`) }
 }
+const page_wait = (p, ms) => p.waitForTimeout(ms)
 const expect = (c, msg) => { if (!c) throw new Error(msg) }
 const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']
 async function open(browser, opts = {}) {
@@ -144,14 +145,38 @@ await t('時間制限がない（70秒たっても終わらない）', async () 
   r.rec2 = await p.evaluate(() => pot.recState)
   expect(r.st === 'play' && r.t >= 70 && !r.clock && (r.rec === '' || (r.rec === 'recording' && r.rec2 === 'paused')), JSON.stringify(r)); return r
 })
-await t('釉薬は13色ぜんぶ選べて、選んだ色で焼ける', async () => {
+await t('釉薬は6色で、選んだ色で焼け、窯の音は焼き上がりで止まる', async () => {
   await p.click('#bDone'); await waitState(p, 'fire')
   const n = await p.locator('.gz').count(); await p.screenshot({ path: ROOT + '/shots/v-fire-all.png' })
-  await p.click('.gz[data-g="kin"]'); await waitState(p, 'res')
-  const g = await p.evaluate(() => pot.piece.glaze.id), rs = await p.evaluate(() => pot.recState); expect(n === 13 && g === 'kin' && rs !== 'paused', n + ' ' + g + ' ' + rs); return g + ' ' + rs
+  await p.click('.gz[data-g="ruri"]'); await page_wait(p, 600); const during = await p.evaluate(() => pot.fireOn)
+  await waitState(p, 'res'); await page_wait(p, 1200)
+  const g = await p.evaluate(() => pot.piece.glaze.id), rs = await p.evaluate(() => pot.recState), after = await p.evaluate(() => pot.fireOn)
+  expect(n === 6 && g === 'ruri' && rs !== 'paused' && !after, [n, g, rs, during, after].join(' ')); return { n, g, during, after }
+})
+await t('首を細くすると上がちぎれて落ちる（エラーなし）', async () => {
+  await p.click('#bAgain'); await waitState(p, 'play'); await page_wait(p, 800)
+  const xy = (fx, fy) => p.evaluate(([a, b]) => pot.toScreen(a, b), [fx, fy])
+  const H = await p.evaluate(() => pot.clay.H), a = await xy(1.4, H * 0.5)
+  p.dbgBrk = await p.evaluate(() => JSON.stringify({ st: pot.state, over: pot.over, sp: pot.speed })); const b = await xy(0.04, H * 0.5)
+  await p.mouse.move(a.x, a.y); await p.mouse.down(); await p.mouse.move(b.x, b.y, { steps: 10 })
+  await p.waitForFunction(() => pot.clay.broke > 0, null, { timeout: 15000 }).catch(async e => { throw new Error(p.dbgBrk + ' ' + await p.evaluate(() => { const c = pot.clay; return JSON.stringify({ H: c.H, min: Math.min(...c.R), nt: c.neckT, bc: c.brkCool, t: pot.state }) })) }); await p.mouse.up(); await page_wait(p, 1500)
+  await p.screenshot({ path: ROOT + '/shots/v-break.png' })
+  const r = await p.evaluate(() => ({ broke: pot.clay.broke, chunks: pot.chunks, H: +pot.clay.H.toFixed(2), mud: pot.mud }))
+  expect(r.chunks >= 1 && p.errs.length === 0, JSON.stringify(r) + p.errs.join('|')); return r
+})
+await t('雑に速く動かすとゆがむ', async () => {
+  await p.evaluate(() => pot.startPlay()); await waitState(p, 'play'); await p.evaluate(() => pot.setSpeed(2, false))
+  const xy = (fx, fy) => p.evaluate(([a, b]) => pot.toScreen(a, b), [fx, fy])
+  const H = await p.evaluate(() => pot.clay.H), s0 = await xy(1.3, H * 0.3)
+  await p.mouse.move(s0.x, s0.y); await p.mouse.down()
+  for (let k = 0; k < 40; k++) { const q = await xy(0.75 + 0.25 * Math.sin(k), H * (0.2 + 0.6 * ((k * 7) % 10) / 10)); await p.mouse.move(q.x, q.y); await page_wait(p, 20) }
+  await p.mouse.up(); await page_wait(p, 800); await p.screenshot({ path: ROOT + '/shots/v-warp.png' })
+  await p.evaluate(() => pot.endPlay()); await waitState(p, 'fire')
+  const r = await p.evaluate(() => ({ id: pot.piece.id, lobe: +pot.piece.m.lobe.toFixed(3), mud: pot.mud }))
+  expect(r.lobe > 0.1, JSON.stringify(r)); await p.click('.gz[data-g="oribe"]'); await waitState(p, 'res'); await page_wait(p, 1500); await p.screenshot({ path: ROOT + '/shots/v-warp-res.png' }); return r
 })
 await t('英語に切り替わる', async () => {
-  await p.evaluate(() => document.getElementById('bLang') && 0); await p.click('#bAgain'); await waitState(p, 'play'); await p.evaluate(() => pot.endPlay()); await waitState(p, 'fire')
+  await p.evaluate(() => document.getElementById('bLang') && 0); await p.evaluate(() => pot.startPlay()); await waitState(p, 'play'); await p.evaluate(() => pot.endPlay()); await waitState(p, 'fire')
   await p.evaluate(() => 0); const ja = await p.textContent('#fT'); expect(/釉薬/.test(ja), ja); return ja
 })
 await p.close()

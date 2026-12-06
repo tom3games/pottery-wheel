@@ -1,23 +1,40 @@
 // 粘土のモデル（回転体の断面）と、できあがりの判定。DOM にも three にも触らない（node で試験できる）
 // 断面: N 段。段 i の高さは H*i/(N-1)。R は外の半径、Ri は中の半径（器の穴）。f は穴の底の高さの割合
 // 体積は保存する: 細くすれば背が伸び、広げれば低くなる
+// 2026-12-06: 回転体のままだと「きれいな形」にしかならないので、ゆがみ（e2/e3）・中心ずれ（ox/oz）・傾き（lean）・へたり（slump）・ちぎれ（break）を足した。
+// 粘土は最初少しいびつで、指を止めて当てると芯が出る（センタリング）。速い手つき・薄すぎる壁・細すぎる首は形を崩す。勝手には直らない
 export const N = 56
-export const R0 = 1.0, H0 = 1.6, RMAX = 2.0, HMAX = 3.6, HMIN = 0.3, MINR = 0.12, WALL = 0.07, FLOOR = 0.12
+export const R0 = 1.0, H0 = 1.6, RMAX = 2.4, HMAX = 3.8, HMIN = 0.25, MINR = 0.09, WALL = 0.06, FLOOR = 0.12
 const T = i => i / (N - 1)
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 // ろくろの速さ（3段）。gain=指への追いつきの速さ、sig=指の効く段の幅、smooth=ならされる速さ、flare=薄い所が外へ逃げる速さ、omega=回る速さ（回/秒）
+// wob=速い手つきでゆがむ強さ
 export const SPEED = [
-  { gain: 0.55, sig: 1.5, smooth: 0.6, flare: 0, omega: 0.7 },
-  { gain: 1.1, sig: 2.6, smooth: 2.4, flare: 0.02, omega: 1.6 },
-  { gain: 2.4, sig: 4.2, smooth: 6, flare: 0.09, omega: 3.2 },
+  { gain: 0.55, sig: 1.2, smooth: 0.18, flare: 0, omega: 0.7, wob: 0.35 },
+  { gain: 1.1, sig: 2.0, smooth: 0.6, flare: 0.03, omega: 1.6, wob: 1 },
+  { gain: 2.4, sig: 3.2, smooth: 1.6, flare: 0.12, omega: 3.2, wob: 2.2 },
 ]
+const ARR = ['R', 'Ri', 'e2', 'e3', 'ox', 'oz', 'rib']
+const rnd = (a, b) => a + Math.random() * (b - a)
 
-export function newClay() {
-  const c = { R: new Float32Array(N).fill(R0), Ri: new Float32Array(N), f: 1, open: false, H: H0, v0: 0, moved: 0 }
+export function newClay(lumpy = true) {
+  const c = { f: 1, open: false, H: H0, v0: 0, moved: 0, lean: 0, la: rnd(0, 6.28), p2: rnd(0, 6.28), p3: rnd(0, 6.28), tw: rnd(-0.05, 0.05), slump: 0, broke: 0, mAtBreak: 0, neckT: 0, brkCool: 0, jd: rnd(0, 6.28), rp: 0, ev: [] }
+  for (const k of ARR) c[k] = new Float32Array(N)
+  c.R.fill(R0)
+  if (lumpy) {
+    // ろくろに置いたばかりの塊: 少しいびつで、少し中心からずれている
+    const a = rnd(0, 6.28), d = rnd(0.03, 0.06), q = rnd(0, 6.28)
+    for (let i = 0; i < N; i++) {
+      const t = T(i)
+      c.R[i] = R0 * (1 - 0.1 * t * t) + 0.025 * Math.sin(t * 7 + q)
+      c.e2[i] = 0.035 + 0.02 * Math.sin(t * 4 + q); c.e3[i] = 0.025
+      c.ox[i] = Math.cos(a) * d * (0.4 + t); c.oz[i] = Math.sin(a) * d * (0.4 + t)
+    }
+  }
   c.v0 = areaSum(c)
   return c
 }
-export function copyClay(c) { return { R: Float32Array.from(c.R), Ri: Float32Array.from(c.Ri), f: c.f, open: c.open, H: c.H, v0: c.v0, moved: c.moved } }
+export function copyClay(c) { const o = { ...c, ev: [] }; for (const k of ARR) o[k] = Float32Array.from(c[k]); return o }
 const cav = (c, i) => c.open && T(i) > c.f
 function areaSum(c) {
   let s = 0
@@ -29,6 +46,7 @@ const wgt = (i, rf, sig) => { const x = (i - rf) / sig; return Math.exp(-x * x /
 
 // 触り始めの場所で操作を決める: open=上の真ん中から穴をあける・widen=中から外へ広げる・push=外から押す（なぞって引き上げる）
 export function startMode(c, fx, fy) {
+  c.rp = rnd(0, 6.28); c.jd = rnd(0, 6.28)
   const d = Math.abs(fx), rt = c.R[N - 1]
   if (fy > c.H * 0.88 - 0.05 && d < rt * 0.8 && (!c.open || d < c.Ri[N - 1] + 0.2)) return 'open'
   const i = clamp(Math.round(rowOf(c, fy)), 0, N - 1)
@@ -37,7 +55,8 @@ export function startMode(c, fx, fy) {
 }
 
 // 指が (fx, fy) にある間、dt 秒ぶん粘土を動かす。fx は軸からの横の距離、fy は台からの高さ
-export function apply(c, mode, fx, fy, dt, sp) {
+// jerk = 指の速さ（粘土の単位/秒）。止めて当てると芯が出て、雑に速く動かすとゆがむ
+export function apply(c, mode, fx, fy, dt, sp, jerk = 0) {
   const S = SPEED[sp], d = Math.abs(fx), rf = rowOf(c, fy), k = 1 - Math.exp(-S.gain * 9 * dt)
   if (fy < -0.4 || fy > c.H + 1.2) return
   if (mode === 'open') {
@@ -49,6 +68,7 @@ export function apply(c, mode, fx, fy, dt, sp) {
       if (!cav(c, i)) continue
       const tg = Math.min(c.R[i] - WALL, want)
       if (c.Ri[i] < tg) c.Ri[i] += (tg - c.Ri[i]) * k * 0.7
+      if (jerk < 1.6) { const cen = k * 0.3; c.e2[i] *= 1 - cen; c.e3[i] *= 1 - cen }
     }
     c.moved += dt
     return
@@ -69,8 +89,42 @@ export function apply(c, mode, fx, fy, dt, sp) {
       const nr = Math.min(RMAX, r + (d - r) * w * k), dl = nr - r
       c.R[i] = nr; if (isCav) c.Ri[i] = Math.min(nr - WALL, c.Ri[i] + dl * 0.9); c.moved += dl
     }
+    // 指が触れている段: 落ち着いた指は芯を出し、雑な指はゆがませる
+    const touch = mode === 'push' ? d < c.R[i] + 0.15 : d > c.R[i] - 0.15
+    if (!touch) continue
+    const cen = w * k * (jerk < 1.6 ? 0.8 : 0.15)
+    c.e2[i] *= 1 - cen; c.e3[i] *= 1 - cen; c.ox[i] *= 1 - cen; c.oz[i] *= 1 - cen
+    c.lean *= 1 - cen * 0.04
+    if (jerk > 2.4) {
+      const g = w * k * Math.min(1, (jerk - 2.4) / 5) * 0.09 * S.wob
+      c.e2[i] = Math.min(0.4, c.e2[i] + g); c.e3[i] = Math.min(0.32, c.e3[i] + g * 0.7)
+      c.ox[i] += Math.cos(c.jd) * g * 0.5; c.oz[i] += Math.sin(c.jd) * g * 0.5
+    }
+    // 指の跡（ろくろ目）
+    // 落ち着いた指なら薄く、雑な指ほど深く残る
+    if (mode === 'push') { const lim = 0.012 + 0.02 * Math.min(1, jerk / 6); c.rib[i] = clamp(c.rib[i] + w * k * 0.008 * (1 + Math.min(3, jerk / 2)) * Math.sin(i * 1.9 + c.rp), -lim, lim) }
   }
 }
+
+// 首の下が細すぎると、上がちぎれて落ちる。落ちた塊の形を返し、残りを伸ばし直す
+function breakAt(c, i) {
+  const H = c.H, y0 = H * T(i), chunk = { r: [], ri: [], y: [], floor: null, off: offAt(c, i) }
+  for (let j = i; j < N; j++) { chunk.r.push(c.R[j]); chunk.ri.push(cav(c, j) ? c.Ri[j] : 0); chunk.y.push(H * T(j) - y0) }
+  if (c.open && c.f > T(i)) chunk.floor = H * c.f - y0
+  const src = {}; for (const k of ARR) src[k] = Float32Array.from(c[k])
+  const wasOpen = c.open, f = c.f
+  for (let q = 0; q < N; q++) {
+    const x = q * i / (N - 1), a = Math.floor(x), b = Math.min(N - 1, a + 1), u = x - a
+    for (const k of ARR) c[k][q] = src[k][a] * (1 - u) + src[k][b] * u
+  }
+  const nH = Math.max(HMIN, y0)
+  if (wasOpen && f < T(i) - 0.05) c.f = f / T(i); else { c.open = false; c.f = 1; c.Ri.fill(0) }
+  // 残った量で背の高さを決め直す（H = H0 * v0 / 面積合計）
+  c.H = nH; c.v0 = areaSum(c) * nH / H0
+  c.broke++; c.mAtBreak = c.moved; c.neckT = 0; c.brkCool = 1.2
+  c.ev.push({ type: 'break', chunk, y0 })
+}
+export function offAt(c, i) { const l = c.lean * c.H * T(i) ** 2; return [c.ox[i] + Math.cos(c.la) * l, c.oz[i] + Math.sin(c.la) * l] }
 
 // 毎フレーム: ならし・薄い所の広がり・体積の保存（背の伸び縮み）
 export function step(c, dt, sp) {
@@ -90,12 +144,61 @@ export function step(c, dt, sp) {
       if (w < 0.2) { const g = S.flare * dt * (0.2 - w) / 0.2 * T(i); c.R[i] += g; c.Ri[i] += g }
     }
   }
+  // ゆがみ・ずれ・指の跡は隣とならすだけ（0 へは戻らない。崩した形は残る）
+  for (const k of ['e2', 'e3', 'ox', 'oz', 'rib']) {
+    const b = Float32Array.from(c[k]), s2 = s * (k === 'rib' ? 0.15 : 0.5)
+    for (let i = 0; i < N; i++) { const l = b[Math.max(0, i - 1)], r = b[Math.min(N - 1, i + 1)]; c[k][i] += ((l + r) / 2 - b[i]) * s2 }
+  }
+  instability(c, dt, sp)
   for (let i = 0; i < N; i++) {
     c.R[i] = clamp(c.R[i], MINR, RMAX)
     if (cav(c, i)) { c.Ri[i] = clamp(c.Ri[i], 0.03, c.R[i] - WALL); if (c.R[i] - c.Ri[i] < WALL) c.R[i] = c.Ri[i] + WALL } else if (c.open) c.Ri[i] = Math.min(c.Ri[i], c.R[i] - WALL)
   }
   if (c.open) c.f = Math.max(c.f, FLOOR / c.H)
   c.H += (targetH(c) - c.H) * (1 - Math.exp(-10 * dt))
+}
+// 薄すぎる壁・のっぽすぎる形・細すぎる首は、勝手に崩れていく
+function instability(c, dt, sp) {
+  const S = SPEED[sp]
+  let rs = 0; for (let i = 0; i < N; i++) rs += c.R[i]; const meanR = rs / N, tall = c.H / (2 * meanR)
+  if (c.open) {
+    let ws = 0, wn = 0, cr = 0
+    for (let i = 0; i < N; i++) {
+      if (!cav(c, i)) continue
+      const w = c.R[i] - c.Ri[i]; ws += w; wn++; cr += c.R[i]
+      // 薄い壁は速く回すと波打つ
+      if (w < 0.11 && T(i) > 0.35) { const g = dt * (0.11 - w) / 0.11 * [0, 0.15, 0.6][sp] * T(i); c.e2[i] = Math.min(0.4, c.e2[i] + g); c.e3[i] = Math.min(0.32, c.e3[i] + g * 0.6) }
+    }
+    if (wn > 4) {
+      const wall = ws / wn, ctall = c.H / (2 * cr / wn)
+      // 薄くてのっぽの器はへたる: 上が外へ垂れ、背が縮み、傾く
+      if (ctall > 1.5 && wall < 0.1) {
+        const before = c.slump
+        const rate = dt * 0.4 * ((ctall - 1.5) + (0.1 - wall) * 12) * (0.5 + sp * 0.4)
+        c.slump = Math.min(1.5, c.slump + rate)
+        for (let i = 0; i < N; i++) {
+          const t = T(i); if (t < 0.5) continue
+          const g = rate * 0.9 * (t - 0.5) / 0.5
+          c.R[i] += g; if (cav(c, i)) c.Ri[i] += g
+          c.e2[i] = Math.min(0.42, c.e2[i] + rate * 0.5 * t); c.e3[i] = Math.min(0.35, c.e3[i] + rate * 0.3 * t)
+        }
+        c.lean = Math.min(0.4, c.lean + rate * 0.12)
+        if (before < 0.12 && c.slump >= 0.12) c.ev.push({ type: 'slump' })
+      }
+    }
+  }
+  // のっぽすぎると傾き、傾き始めると自分の重さでさらに傾く
+  if (tall > 3.0) c.lean += dt * 0.05 * (tall - 3.0) * (0.5 + sp * 0.4)
+  if (c.lean > 0.04) c.lean += dt * c.lean * 0.25 * Math.max(0, tall - 1.2)
+  c.lean = Math.min(0.42, c.lean)
+  // 細い首: 上に重さが乗っていると、ちぎれる
+  let worst = 0, wi = -1, above = 0
+  for (let i = N - 1; i >= 3; i--) {
+    const q = cav(c, i) ? c.Ri[i] : 0, a = c.R[i] * c.R[i] - q * q
+    if (i <= N - 6 && a < 0.034) { const ratio = above / Math.max(a, 1e-3); if (ratio > worst) { worst = ratio; wi = i } }
+    above += a
+  }
+  if (c.brkCool > 0) { c.brkCool -= dt; c.neckT = 0 } else if (wi >= 0 && worst > 30) { c.neckT += dt; if (c.neckT > 0.22) breakAt(c, wi) } else c.neckT = 0
 }
 // v0 = 初期の面積合計（N 段 × π R0²）。ht = H0 * v0 / 今の面積合計
 export function targetH(c) { return clamp(H0 * c.v0 / areaSum(c), HMIN, HMAX) }
@@ -141,7 +244,9 @@ export function measure(c) {
   let wSum = 0, wN = 0, wMin = 9, wSq = 0
   if (vessel) for (let i = 0; i < N; i++) if (cav(c, i)) { const w = R[i] - c.Ri[i]; wSum += w; wSq += w * w; wN++; wMin = Math.min(wMin, w) }
   const wallAvg = wN ? wSum / wN : 0, wallSd = wN ? Math.sqrt(Math.max(0, wSq / wN - wallAvg ** 2)) / wallAvg : 0
-  return { H, Rmax, D, ar, topR, footR, depth, vessel, mouth, neckR, neckT, bellyT, pk, waist, midMin, sd, sd2, wallAvg, wallSd, wMin, moved: c.moved }
+  let lobe = 0; for (let i = Math.round(0.15 * (N - 1)); i < N; i++) lobe = Math.max(lobe, (c.e2 ? c.e2[i] + c.e3[i] * 0.7 : 0))
+  const top = c.ox ? offAt(c, N - 1) : [0, 0], bot = c.ox ? offAt(c, 0) : [0, 0], lean = Math.hypot(top[0] - bot[0], top[1] - bot[1]) / H
+  return { H, Rmax, D, ar, topR, footR, depth, vessel, mouth, neckR, neckT, bellyT, pk, waist, midMin, sd, sd2, wallAvg, wallSd, wMin, moved: c.moved, lean, lobe, slump: c.slump || 0, broke: c.broke || 0 }
 }
 
 // ---------- 種類（図鑑）----------
@@ -189,6 +294,13 @@ export const KINDS = [
   { id: 'tongari', v: 1, r: 2, ja: 'とんがり壺', en: 'Pointed jar', jl: '底が広く、口がすぼまる', el: 'Wide base, narrowing mouth.' },
   { id: 'hyotsubo', v: 1, r: 3, ja: 'ひょうたん壺', en: 'Gourd jar', jl: 'くびれのある壺。名工の技', el: 'A jar with a waist. Master work.' },
   { id: 'sunadokei', v: 1, r: 3, ja: '砂時計の器', en: 'Hourglass vessel', jl: '真ん中が細い。何の時間が落ちるのか', el: 'Narrow in the middle. Whose time is falling?' },
+  { id: 'shatou', v: 0, r: 2, ja: 'ピサの斜塔', en: 'Leaning tower', jl: '傾いている。観光地にはなれる', el: 'It leans. Could become a tourist spot.' },
+  { id: 'oreta', v: 0, r: 2, ja: '折れた柱', en: 'Snapped stump', jl: '上の方は、どこかへ転がっていった', el: 'The top rolled off somewhere.' },
+  { id: 'katamuki', v: 1, r: 2, ja: '傾いた器', en: 'Tilted vessel', jl: 'まっすぐ置いても、まっすぐに見えない', el: 'Set it down straight. It still looks crooked.' },
+  { id: 'yugami', v: 1, r: 2, ja: 'ゆがみ茶碗', en: 'Warped tea bowl', jl: 'わざと歪ませた。そういうことにしておく', el: 'Warped on purpose. Let us say that.' },
+  { id: 'yugamizara', v: 1, r: 2, ja: 'ぐにゃ皿', en: 'Wavy plate', jl: '料理を盛ると、少しだけ揺れる', el: 'Food on it wobbles a little.' },
+  { id: 'yugamikabin', v: 1, r: 2, ja: 'ゆがんだ花瓶', en: 'Warped vase', jl: '花を挿すと、花も首をかしげる', el: 'Flowers in it tilt their heads too.' },
+  { id: 'kuzure', v: 1, r: 2, ja: 'くずれた壺', en: 'Collapsed jar', jl: '窯に入る前から、もう疲れていた', el: 'It was tired before it reached the kiln.' },
   { id: 'nazoutsuwa', v: 1, r: 2, ja: '謎の器', en: 'Mystery vessel', jl: '器のようで、器でないかもしれない', el: 'Looks like a vessel. Maybe it is not.' },
 ]
 const KI = Object.fromEntries(KINDS.map(k => [k.id, k]))
@@ -242,6 +354,17 @@ export function classify(c) {
     else if (ar < 0.75) id = 'manju'
     else id = 'nazo'
   }
+  // 崩れた形はそちらの名前を優先する（変な形になったのが見どころ）
+  const funny = { lean: m.lean > 0.13, lobe: m.lobe > 0.12, slump: m.slump > 0.45 }
+  if (m.vessel) {
+    if (funny.slump) id = 'kuzure'
+    else if (funny.lean) id = 'katamuki'
+    else if (funny.lobe) id = ar < 0.35 ? 'yugamizara' : ar < 1.15 ? 'yugami' : 'yugamikabin'
+  } else if (c.broke && c.moved - c.mAtBreak < 0.25) id = 'oreta'   // ちぎれた直後のまま出したら、ぺしゃんこより「折れた柱」
+  else if (id !== 'nendo' && id !== 'pesha' && id !== 'ufo') {
+    if (funny.lean) id = 'shatou'
+    else if (m.lobe > 0.16) id = 'gunya'
+  }
   // 出来の良さ（なめらかさ・壁のそろい・薄さ）
   const smooth = clamp(1 - m.sd2 / 0.05, 0, 1)
   const even = m.vessel ? clamp(1 - m.wallSd / 0.6, 0, 1) : 1
@@ -249,7 +372,7 @@ export function classify(c) {
   const q = Math.round(100 * (0.45 * smooth + 0.3 * even + 0.25 * thin))
   let rank = q >= 90 ? 3 : q >= 78 ? 2 : q >= 60 ? 1 : 0
   if (id === 'nendo' || id === 'pesha') rank = 0
-  else if (id === 'gunya') rank = Math.min(rank, 1)
+  else if (id === 'gunya' || funny.lean || funny.lobe || funny.slump || id === 'oreta') rank = Math.min(rank, 1)
   else if (!m.vessel && rank === 3 && q < 96) rank = 2
   const traits = []
   if (m.vessel && m.wallAvg < 0.15) traits.push('thin')
@@ -257,5 +380,7 @@ export function classify(c) {
   if (ar > 2.2) traits.push('tall')
   if (ar < 0.5 && id !== 'pesha') traits.push('squat')
   if (m.vessel && topR > 1.3 * footR) traits.push('wide')
+  if (m.lobe > 0.08 && !funny.lobe) traits.push('warp')
+  if (m.broke) traits.push('broke')
   return { id, q, rank, traits, m }
 }

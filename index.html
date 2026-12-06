@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ろくろ工房｜陶芸ゲーム｜好きな器を自由に作る</title>
-<meta name="description" content="回るろくろの粘土を指でなぞって、好きな器を自由に作る無料の陶芸ゲーム。壺か湯のみか謎の物体か、できあがりは形で決まる。13色の釉薬から選んで窯で焼き、名前をつけて作品棚に並べ、共有できる。">
+<meta name="description" content="回るろくろの粘土を指でなぞって、好きな器を自由に作る無料の陶芸ゲーム。壺か湯のみか謎の物体か、できあがりは形で決まる。6色の釉薬から選んで窯で焼き、名前をつけて作品棚に並べ、共有できる。">
 <meta property="og:type" content="website">
 <meta property="og:title" content="ろくろ工房｜好きな器を自由に作る陶芸ゲーム">
 <meta property="og:description" content="回るろくろの粘土を指でなぞって器を作る。壺か湯のみか謎の物体か、形で決まる。釉薬を選んで窯で焼き、名前をつけて共有。">
@@ -75,9 +75,9 @@ input{-webkit-user-select:text;user-select:text}
 #fireCard{position:absolute;left:0;right:0;bottom:calc(var(--bot) + 24px);text-align:center;color:#f6e9d0}
 #fireCard h2{margin:0;font-size:24px;letter-spacing:.3em;text-indent:.3em}
 #fireCard p{margin:8px 0 18px;font-size:13px;letter-spacing:.18em;color:#ecc98f}
-#glz{display:grid;grid-template-columns:repeat(5,1fr);gap:10px 4px;width:min(94vw,380px);margin:0 auto}
+#glz{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 8px;width:min(88vw,330px);margin:0 auto}
 .gz{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11.5px;letter-spacing:.02em;color:#f6e9d0;white-space:nowrap}
-.gz i{display:block;width:min(13vw,52px);height:min(13vw,52px);border-radius:50%;box-shadow:inset 0 -8px 14px rgba(0,0,0,.35),inset 0 6px 10px rgba(255,255,255,.35),0 6px 14px rgba(0,0,0,.45)}
+.gz i{display:block;width:min(16vw,62px);height:min(16vw,62px);border-radius:50%;box-shadow:inset 0 -8px 14px rgba(0,0,0,.35),inset 0 6px 10px rgba(255,255,255,.35),0 6px 14px rgba(0,0,0,.45)}
 .gz:active i{transform:scale(.94)}
 #kiln{position:fixed;inset:0;z-index:7;pointer-events:none;opacity:0;visibility:hidden;background:radial-gradient(ellipse at 50% 60%,rgba(255,150,40,.9),rgba(190,60,10,.75) 45%,rgba(40,10,0,.95) 90%);transition:opacity .6s,visibility 0s .6s}
 #kiln.on{visibility:visible;transition:opacity .6s;opacity:1;animation:flick .18s steps(2) infinite alternate}
@@ -232,8 +232,8 @@ input{-webkit-user-select:text;user-select:text}
 })();
 </script>
 <script src="support.js?v=1" data-ja="お茶" data-en="a cup of tea" data-ko="차"></script>
-<script src="data.js?v=2"></script>
-<script src="sfx.js?v=1"></script>
-<script type="module" src="game.js?v=5"></script>
+<script src="data.js?v=3"></script>
+<script src="sfx.js?v=2"></script>
+<script type="module" src="game.js?v=13"></script>
 </body>
 </html>

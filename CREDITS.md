@@ -12,3 +12,9 @@
 - snd/sq3.mp3: 40 CC0 water / splash / slime SFX / rubberduck / CC0
 - snd/sq4.mp3: 40 CC0 water / splash / slime SFX / rubberduck / CC0
 - snd/sq5.mp3: 40 CC0 water / splash / slime SFX / rubberduck / CC0
+- snd/slump1.mp3: 40 CC0 water / splash / slime SFX / rubberduck / CC0
+- snd/slump2.mp3: 40 CC0 water / splash / slime SFX / rubberduck / CC0
+- snd/plop1.mp3: 40 CC0 water / splash / slime SFX / rubberduck / CC0
+- snd/plop2.mp3: 40 CC0 water / splash / slime SFX / rubberduck / CC0
+- snd/splat1.mp3: 100 CC0 SFX #2 / rubberduck / CC0
+- snd/splat2.mp3: 100 CC0 SFX #2 / rubberduck / CC0
